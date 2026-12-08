@@ -12,6 +12,8 @@ import { toProvinceEn } from '@/lib/provinces'
 import FocusChips from '@/components/FocusChips'
 import { matchesFocus, readSearchParams, writeSearchParams, type FocusFilter } from '@/lib/focus'
 
+const CLINICS_DEFAULT_FOCUS: FocusFilter = 'all'
+
 interface Clinic {
   id: string
   name: string
@@ -22,6 +24,7 @@ interface Clinic {
   district: string | null
   photo_url: string | null
   opening_hours: Record<string, { open: string; close: string }> | null
+  owner_vet_id: string | null
   clinic_specialties: { specialty_types: { id: string; name_th: string; name_en: string } | null }[]
 }
 
@@ -44,17 +47,18 @@ export default function ClinicsPage() {
   const [typeFilter, setTypeFilter] = useState('')
   const [specialtyFilter, setSpecialtyFilter] = useState('')
   const [specialtyTypes, setSpecialtyTypes] = useState<SpecialtyType[]>([])
-  const [focus, setFocus] = useState<FocusFilter>('focus')
+  // หน้าคลินิกเปิดมาเห็นทั้งหมด (รวมที่เรา import มาเองซึ่งยังไม่มีเจ้าของยืนยัน) — เจ้าของเลือกแล้ว 2026-12-08
+  const [focus, setFocus] = useState<FocusFilter>(CLINICS_DEFAULT_FOCUS)
 
   useEffect(() => {
-    const fromUrl = readSearchParams()
+    const fromUrl = readSearchParams(CLINICS_DEFAULT_FOCUS)
     setFocus(fromUrl.focus)
     setProvinceFilter(fromUrl.province)
     const load = async () => {
       const [{ data }, { data: spData }] = await Promise.all([
         supabase
           .from('clinics')
-          .select('id, name, name_en, type, phone, province, district, photo_url, opening_hours, clinic_specialties(specialty_types(id, name_th, name_en))')
+          .select('id, name, name_en, type, phone, province, district, photo_url, opening_hours, owner_vet_id, clinic_specialties(specialty_types(id, name_th, name_en))')
           .eq('status', 'approved')
           .order('name'),
         supabase.from('specialty_types').select('id, name_th, name_en').order('name_th'),
@@ -66,8 +70,8 @@ export default function ClinicsPage() {
     load()
   }, [])
 
-  const changeFocus = (f: FocusFilter) => { setFocus(f); writeSearchParams(f, provinceFilter) }
-  const changeProvince = (p: string) => { setProvinceFilter(p); writeSearchParams(focus, p) }
+  const changeFocus = (f: FocusFilter) => { setFocus(f); writeSearchParams(f, provinceFilter, CLINICS_DEFAULT_FOCUS) }
+  const changeProvince = (p: string) => { setProvinceFilter(p); writeSearchParams(focus, p, CLINICS_DEFAULT_FOCUS) }
 
   const inFocus = clinics.filter(c =>
     matchesFocus(c.clinic_specialties.map(sp => sp.specialty_types?.id).filter(Boolean) as string[], focus))
@@ -103,7 +107,7 @@ export default function ClinicsPage() {
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{lang === 'en' ? 'Clinics & Hospitals' : 'คลินิกและโรงพยาบาลสัตว์'}</h1>
         <p className="text-gray-500 text-sm mt-0.5">
-          {lang === 'en' ? 'Clinics and animal hospitals offering acupuncture and rehabilitation' : 'คลินิกและโรงพยาบาลสัตว์ที่มีบริการฝังเข็มและกายภาพบำบัด'}
+          {lang === 'en' ? 'Animal clinics and hospitals — filter for acupuncture and rehabilitation' : 'คลินิกและโรงพยาบาลสัตว์ทั่วประเทศ — กรองดูที่มีบริการฝังเข็ม / กายภาพบำบัดได้'}
         </p>
       </div>
 
@@ -175,6 +179,12 @@ export default function ClinicsPage() {
                       <span className="text-xs bg-primary-50 text-primary-600 px-2 py-0.5 rounded-full">
                         {lang === 'en' ? TYPE_LABELS_EN[clinic.type] : TYPE_LABELS[clinic.type]}
                       </span>
+                      {!clinic.owner_vet_id && (
+                        <span title={lang === 'en' ? 'Listed from public sources — not yet confirmed by the clinic' : 'ข้อมูลจากแหล่งสาธารณะ ยังไม่ได้รับการยืนยันจากคลินิก'}
+                          className="text-xs bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400 px-2 py-0.5 rounded-full">
+                          {lang === 'en' ? 'Unverified' : 'ยังไม่ยืนยัน'}
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">

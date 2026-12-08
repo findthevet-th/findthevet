@@ -39,7 +39,7 @@ export default function LandingPage() {
             </Link>
           </div>
           <p className="mt-5 text-sm">
-            <Link href="/clinics" className="inline-flex items-center gap-1 text-primary-100 underline hover:text-white">
+            <Link href="/clinics?s=focus" className="inline-flex items-center gap-1 text-primary-100 underline hover:text-white">
               ดูคลินิกที่มีบริการฝังเข็ม / กายภาพ <ArrowRight className="w-4 h-4" />
             </Link>
           </p>

@@ -165,6 +165,13 @@ export default function ClinicDetailPage() {
         <span className="text-xs bg-primary-50 text-primary-600 px-3 py-1 rounded-full mt-1 inline-block">
           {typeLabel}
         </span>
+        {!clinic.owner_vet_id && (
+          <p className="text-xs text-gray-400 mt-2">
+            {lang === 'en'
+              ? 'Unverified — listed from public sources, not yet confirmed by the clinic. Please call ahead.'
+              : 'ยังไม่ยืนยัน — ข้อมูลรวบรวมจากแหล่งสาธารณะ คลินิกยังไม่ได้ยืนยันเอง แนะนำโทรสอบถามก่อนไป'}
+          </p>
+        )}
       </div>
 
       {!clinic.owner_vet_id && isVetViewer && (

@@ -26,20 +26,21 @@ export function matchesFocus(specialtyIds: string[], filter: FocusFilter): boole
   }
 }
 
-export function parseFocus(value: string | null | undefined): FocusFilter {
-  return value === 'acu' || value === 'rehab' || value === 'all' ? value : 'focus'
+export function parseFocus(value: string | null | undefined, fallback: FocusFilter = 'focus'): FocusFilter {
+  return value === 'focus' || value === 'acu' || value === 'rehab' || value === 'all' ? value : fallback
 }
 
-/** อ่าน ?s=acu&p=จังหวัด จาก URL (เรียกใน useEffect เท่านั้น) */
-export function readSearchParams(): { focus: FocusFilter; province: string } {
+/** อ่าน ?s=acu&p=จังหวัด จาก URL (เรียกใน useEffect เท่านั้น)
+ *  defaultFocus = ค่าที่ใช้เมื่อไม่มี ?s= (หน้าหมอ = focus, หน้าคลินิก = all) */
+export function readSearchParams(defaultFocus: FocusFilter = 'focus'): { focus: FocusFilter; province: string } {
   const sp = new URLSearchParams(window.location.search)
-  return { focus: parseFocus(sp.get('s')), province: sp.get('p') || '' }
+  return { focus: parseFocus(sp.get('s'), defaultFocus), province: sp.get('p') || '' }
 }
 
 /** เขียนตัวกรองกลับลง URL แบบไม่ reload เพื่อให้แชร์ลิงก์ / กด back ได้ */
-export function writeSearchParams(focus: FocusFilter, province: string) {
+export function writeSearchParams(focus: FocusFilter, province: string, defaultFocus: FocusFilter = 'focus') {
   const sp = new URLSearchParams(window.location.search)
-  if (focus === 'focus') sp.delete('s'); else sp.set('s', focus)
+  if (focus === defaultFocus) sp.delete('s'); else sp.set('s', focus)
   if (province) sp.set('p', province); else sp.delete('p')
   const qs = sp.toString()
   window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}`)
