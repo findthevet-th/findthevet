@@ -117,11 +117,15 @@ grant execute on function public.admin_get_contacts(uuid[]) to authenticated;
 -- ============================================================
 -- STEP 2 — ล็อกคอลัมน์ (รันหลังโค้ดใหม่ขึ้นแล้วเท่านั้น)
 -- ============================================================
--- anon ไม่มี policy อ่าน profiles อยู่แล้ว ถอนสิทธิ์ทิ้งไปด้วยเลย
+-- anon เหลือแค่ id, role (ดูด้านล่าง)
 -- (service_role ไม่โดน — /api/notify, cron และ audit ยังอ่านได้ครบ)
 revoke select on public.profiles from anon, authenticated;
 grant select (id, role, full_name, avatar_url, created_at, email, provider)
   on public.profiles to authenticated;
+-- policy ของ clinics / specialty_types ฯลฯ มี subquery อ่าน profiles.id / role
+-- ถ้า anon ไม่มีสิทธิ์สองคอลัมน์นี้ หน้าคลินิกแบบไม่ล็อกอินจะ permission denied
+-- (anon ไม่มี policy อ่านแถวใน profiles อยู่แล้ว จึงไม่เห็นข้อมูลใครเลย)
+grant select (id, role) on public.profiles to anon;
 
 -- Supabase แจก EXECUTE ให้ anon อัตโนมัติ (default privileges) — revoke from public
 -- ใน STEP 1 ถอนไม่ออก ต้องถอนจาก anon ตรงๆ (พบ 2026-12-08: anon เรียกได้ 200)
