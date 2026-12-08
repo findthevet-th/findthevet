@@ -11,6 +11,7 @@ import PetOwnershipRequestList from '@/components/admin/PetOwnershipRequestList'
 import ClinicEditReviewList from '@/components/admin/ClinicEditReviewList'
 import ClinicOwnershipRequestList from '@/components/admin/ClinicOwnershipRequestList'
 import AccountDeletionRequestList from '@/components/admin/AccountDeletionRequestList'
+import { fetchEmails } from '@/lib/adminEmails'
 
 interface PendingClinic {
   id: string
@@ -58,8 +59,11 @@ export default function AdminVerifyPage() {
     const clinicOwnerIds = Array.from(new Set((clinicData || []).map((c: any) => c.owner_vet_id).filter(Boolean)))
     let ownerMap: Record<string, { full_name: string; email: string }> = {}
     if (clinicOwnerIds.length > 0) {
-      const { data: owners } = await supabase.from('profiles').select('id, full_name, email').in('id', clinicOwnerIds as string[])
-      ;(owners || []).forEach((o: any) => { ownerMap[o.id] = o })
+      const [{ data: owners }, emails] = await Promise.all([
+        supabase.from('profiles').select('id, full_name').in('id', clinicOwnerIds as string[]),
+        fetchEmails(supabase, clinicOwnerIds as string[]),
+      ])
+      ;(owners || []).forEach((o: any) => { ownerMap[o.id] = { ...o, email: emails.get(o.id) ?? '' } })
     }
 
     const vetIds = (vetData || []).map((v: any) => v.user_id)

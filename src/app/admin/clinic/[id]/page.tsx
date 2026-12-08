@@ -12,6 +12,7 @@ import { AdminDetailSkeleton } from '@/components/AdminSkeleton'
 import { createNotification } from '@/lib/notifications'
 import ClinicEditReviewList from '@/components/admin/ClinicEditReviewList'
 import { formatPhone } from '@/lib/formatPhone'
+import { fetchEmails } from '@/lib/adminEmails'
 
 const DAY_TH = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์']
 
@@ -77,12 +78,15 @@ export default function AdminClinicDetailPage() {
         const c = data as any
         // ดึง owner แยก
         if (c.owner_vet_id) {
-          const [{ data: ownerData }, { data: contacts }] = await Promise.all([
-            supabase.from('profiles').select('full_name, email').eq('id', c.owner_vet_id).single(),
+          const [{ data: ownerData }, { data: contacts }, emails] = await Promise.all([
+            supabase.from('profiles').select('full_name').eq('id', c.owner_vet_id).single(),
             supabase.rpc('admin_get_contacts', { p_ids: [c.owner_vet_id] }),
+            fetchEmails(supabase, [c.owner_vet_id]),
           ])
           const ct = ((contacts as any[]) || [])[0]
-          c.owner = ownerData ? { ...ownerData, phone: ct?.phone ?? null, line_id: ct?.line_id ?? null } : null
+          c.owner = ownerData
+            ? { ...ownerData, email: emails.get(c.owner_vet_id) ?? null, phone: ct?.phone ?? null, line_id: ct?.line_id ?? null }
+            : null
         }
         setClinic(c)
         setOwnerId(c.owner_vet_id)

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { Trash2, Check, X } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { fetchEmails } from '@/lib/adminEmails'
 
 interface Row {
   id: string; user_id: string; reason: string | null; requested_at: string
@@ -29,8 +30,11 @@ export default function AccountDeletionRequestList() {
     if (list.length === 0) { setRows([]); setLoading(false); return }
 
     const ids = list.map((r: any) => r.user_id)
-    const { data: people } = await supabase.from('profiles').select('id, full_name, email, role').in('id', ids)
-    const pmap = new Map((people || []).map((p: any) => [p.id, p]))
+    const [{ data: people }, emails] = await Promise.all([
+      supabase.from('profiles').select('id, full_name, role').in('id', ids),
+      fetchEmails(supabase, ids),
+    ])
+    const pmap = new Map((people || []).map((p: any) => [p.id, { ...p, email: emails.get(p.id) ?? null }]))
 
     setRows(list.map((r: any) => {
       const p: any = pmap.get(r.user_id)

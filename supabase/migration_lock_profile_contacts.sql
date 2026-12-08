@@ -137,3 +137,33 @@ revoke execute on function public.admin_get_contacts(uuid[]) from anon;
 -- ยืนยันหลังรัน (ด้วย JWT ของผู้ใช้ทั่วไป):
 --   GET /rest/v1/profiles?select=phone      → 42501 permission denied
 --   GET /rest/v1/profiles?select=id,full_name → ได้ตามปกติ
+
+
+-- ============================================================
+-- 2026-12-08 รอบ 2 — ล็อก email ด้วย
+-- STEP 3 — รันก่อน push โค้ดที่เรียก admin_get_emails
+-- ============================================================
+create or replace function public.admin_get_emails(p_ids uuid[])
+returns table (id uuid, email text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not public.is_admin_user() then
+    return;
+  end if;
+  return query
+    select p.id, p.email from public.profiles p where p.id = any (p_ids);
+end;
+$$;
+
+revoke all on function public.admin_get_emails(uuid[]) from public;
+revoke execute on function public.admin_get_emails(uuid[]) from anon;
+grant execute on function public.admin_get_emails(uuid[]) to authenticated;
+
+-- ============================================================
+-- STEP 4 — รันหลังโค้ดใหม่ขึ้น Vercel แล้ว
+-- ============================================================
+revoke select (email) on public.profiles from authenticated;

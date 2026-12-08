@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { Check, X, ChevronDown, ChevronUp, Building2 } from 'lucide-react'
 import Image from 'next/image'
 import toast from 'react-hot-toast'
+import { fetchEmails } from '@/lib/adminEmails'
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 
@@ -31,10 +32,12 @@ export default function ClinicOwnershipRequestList() {
   const load = async () => {
     const { data } = await supabase
       .from('clinic_ownership_requests')
-      .select('id, requester_id, status, proof_url, admin_note, created_at, clinics(id, name, type, province), profiles!requester_id(full_name, email)')
+      .select('id, requester_id, status, proof_url, admin_note, created_at, clinics(id, name, type, province), profiles!requester_id(full_name)')
       .eq('status', 'pending')
       .order('created_at', { ascending: false })
-    setRequests((data as any) || [])
+    const rows = ((data as any[]) || [])
+    const emails = await fetchEmails(supabase, rows.map(r => r.requester_id))
+    setRequests(rows.map(r => ({ ...r, profiles: r.profiles ? { ...r.profiles, email: emails.get(r.requester_id) ?? null } : null })) as any)
     setLoading(false)
   }
 

@@ -9,6 +9,7 @@ import { Users, Stethoscope, CalendarCheck, XCircle, CheckCircle, ShieldCheck, S
 import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { AdminDashboardSkeleton } from '@/components/AdminSkeleton'
+import { fetchEmails } from '@/lib/adminEmails'
 
 interface Stats {
   totalOwners: number
@@ -254,9 +255,12 @@ export default function AdminDashboard() {
     let verifierNameMap: Record<string, string> = {}
     const lookupIds = Array.from(new Set([...vetIds, ...verifierIds]))
     if (lookupIds.length > 0) {
-      const { data: vetProfiles } = await supabase.from('profiles').select('id, full_name, avatar_url, role, email, provider').in('id', lookupIds)
+      const [{ data: vetProfiles }, emails] = await Promise.all([
+        supabase.from('profiles').select('id, full_name, avatar_url, role, provider').in('id', lookupIds),
+        fetchEmails(supabase, lookupIds),
+      ])
       ;(vetProfiles || []).forEach((p: any) => {
-        vetProfileMap[p.id] = p
+        vetProfileMap[p.id] = { ...p, email: emails.get(p.id) ?? null }
         verifierNameMap[p.id] = p.full_name
       })
     }

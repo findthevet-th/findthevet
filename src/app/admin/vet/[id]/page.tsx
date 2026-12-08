@@ -10,6 +10,7 @@ import toast from 'react-hot-toast'
 import { AdminDetailSkeleton } from '@/components/AdminSkeleton'
 import { createNotification } from '@/lib/notifications'
 import { notifyUser } from '@/lib/telegram'
+import { fetchEmails } from '@/lib/adminEmails'
 
 const STATUS_CONFIG = {
   pending:   { label: 'รอตรวจสอบ',     color: 'text-amber-600 bg-amber-50 border-amber-200' },
@@ -47,11 +48,11 @@ export default function AdminVetDetailPage() {
 
   useEffect(() => {
     const load = async () => {
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('id, full_name, avatar_url, email, provider')
-        .eq('id', id)
-        .single()
+      const [{ data: profileBase }, emails] = await Promise.all([
+        supabase.from('profiles').select('id, full_name, avatar_url, provider').eq('id', id).single(),
+        fetchEmails(supabase, [id]),
+      ])
+      const profile = profileBase ? { ...(profileBase as any), email: emails.get(id) ?? '' } : null
 
       const { data: vetData } = await supabase
         .from('vet_profiles')
