@@ -20,7 +20,7 @@ export default async function SearchShell({ children }: { children: React.ReactN
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('*')
+    .select('id, role, full_name, avatar_url, created_at') // ช่องทางติดต่ออ่านตรงไม่ได้แล้ว — ใช้ rpc('get_my_contact')
     .eq('id', user.id)
     .single()
 

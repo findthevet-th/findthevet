@@ -9,6 +9,7 @@ import toast from 'react-hot-toast'
 import PhotoUpload from '@/components/PhotoUpload'
 import { formatPhone } from '@/lib/formatPhone'
 import AccountDeletionSection from '@/components/AccountDeletionSection'
+import { sendTelegramTest } from '@/lib/telegram'
 
 export default function OwnerSettingsPage() {
   const supabase = createClient()
@@ -38,9 +39,12 @@ export default function OwnerSettingsPage() {
       if (!user) return
       setUserId(user.id)
       setEmail(user.email || '')
-      const { data } = await supabase.from('profiles')
-        .select('full_name, phone, line_id, address, telegram_chat_id, avatar_url')
-        .eq('id', user.id).single()
+      const [{ data: base }, { data: contact }] = await Promise.all([
+        supabase.from('profiles').select('full_name, avatar_url').eq('id', user.id).single(),
+        // ช่องทางติดต่อของตัวเอง — ตาราง profiles ไม่ให้อ่านคอลัมน์เหล่านี้ตรงๆ แล้ว
+        supabase.rpc('get_my_contact'),
+      ])
+      const data = base ? { ...(base as any), ...(((contact as any[]) || [])[0] || {}) } : null
       if (data) {
         setFullName((data as any).full_name || '')
         setPhone(formatPhone((data as any).phone || ''))
@@ -74,13 +78,8 @@ export default function OwnerSettingsPage() {
   const handleTest = async () => {
     if (!chatId.trim()) { toast.error('กรุณากรอก Chat ID ก่อน'); return }
     setTesting(true)
-    const res = await fetch('/api/notify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, message: '✅ <b>FindTheVet</b>\nเชื่อมต่อ Telegram สำเร็จแล้ว! คุณจะได้รับการแจ้งเตือนที่นี่' }),
-    })
-    const data = await res.json()
-    if (data.ok) toast.success('ส่งข้อความทดสอบแล้ว ตรวจสอบ Telegram!')
+    const ok = await sendTelegramTest(chatId)
+    if (ok) toast.success('ส่งข้อความทดสอบแล้ว ตรวจสอบ Telegram!')
     else toast.error('ส่งไม่ได้ ตรวจสอบ Chat ID อีกครั้ง')
     setTesting(false)
   }

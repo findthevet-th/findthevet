@@ -11,6 +11,7 @@ import { MapPin, Save, Info, Search, Send, ShieldCheck, ShieldX, Lock, Calendar,
 import dynamic from 'next/dynamic'
 import PhotoUpload from '@/components/PhotoUpload'
 import AccountDeletionSection from '@/components/AccountDeletionSection'
+import { sendTelegramTest } from '@/lib/telegram'
 import { JOB_TYPES } from '@/lib/partTime'
 import { PROVINCE_EN } from '@/lib/provinces'
 
@@ -140,9 +141,11 @@ export default function VetProfilePage() {
     if (!user) return
     setUserId(user.id)
 
-    const [{ data }, { data: profile }, { data: spTypes }, { data: vetSp }, { data: partTime }] = await Promise.all([
+    const [{ data }, { data: profileBase }, { data: myContact }, { data: spTypes }, { data: vetSp }, { data: partTime }] = await Promise.all([
       supabase.from('vet_profiles').select('*').eq('user_id', user.id).single(),
-      supabase.from('profiles').select('full_name, telegram_chat_id, avatar_url, phone, line_id, facebook_url').eq('id', user.id).single(),
+      supabase.from('profiles').select('full_name, avatar_url').eq('id', user.id).single(),
+      // ช่องทางติดต่อของตัวเอง — ตาราง profiles ไม่ให้อ่านคอลัมน์เหล่านี้ตรงๆ แล้ว
+      supabase.rpc('get_my_contact'),
       supabase.from('specialty_types').select('*').order('name_th'),
       supabase.from('vet_specialties').select('specialty_type_id').eq('vet_id', user.id),
       supabase.from('vet_part_time').select('*').eq('vet_id', user.id).maybeSingle(),
@@ -181,6 +184,7 @@ export default function VetProfilePage() {
     }
 
     // default: ใส่ชื่อจากบัญชี (เช่น Google) ลงช่องภาษาที่ตรงกัน
+    const profile = { ...(profileBase as any), ...(((myContact as any[]) || [])[0] || {}) }
     const accountName = ((profile as any)?.full_name || '').trim()
     const isThaiName = /[฀-๿]/.test(accountName)
     if (accountName && !isThaiName) {
@@ -854,12 +858,8 @@ export default function VetProfilePage() {
               onClick={async () => {
                 if (!telegramChatId.trim()) { toast.error('กรุณากรอก Chat ID ก่อน'); return }
                 setTestingTelegram(true)
-                const res = await fetch('/api/notify', {
-                  method: 'POST', headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ chat_id: telegramChatId, message: '✅ <b>FindTheVet</b>\nเชื่อมต่อ Telegram สำเร็จแล้ว!' }),
-                })
-                const data = await res.json()
-                if (data.ok) toast.success('ส่งทดสอบแล้ว ตรวจสอบ Telegram!')
+                const ok = await sendTelegramTest(telegramChatId)
+                if (ok) toast.success('ส่งทดสอบแล้ว ตรวจสอบ Telegram!')
                 else toast.error('ส่งไม่ได้ ตรวจสอบ Chat ID อีกครั้ง')
                 setTestingTelegram(false)
               }}

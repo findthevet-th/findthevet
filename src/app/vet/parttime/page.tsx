@@ -53,10 +53,13 @@ export default function PartTimeBoardPage() {
       if (list.length === 0) { setListings([]); setLoading(false); return }
 
       const ids = list.map(r => r.vet_id)
-      const [{ data: people }, { data: vps }] = await Promise.all([
-        supabase.from('profiles').select('id, full_name, avatar_url, phone').in('id', ids),
+      const [{ data: people }, { data: vps }, { data: contacts }] = await Promise.all([
+        supabase.from('profiles').select('id, full_name, avatar_url').in('id', ids),
         supabase.from('vet_profiles').select('user_id, title, license_number, show_phone, allow_chat').in('user_id', ids),
+        // เบอร์ผ่าน get_vet_contacts — ได้เฉพาะคนที่เปิด show_phone
+        supabase.rpc('get_vet_contacts', { p_ids: ids }),
       ])
+      const phoneMap = new Map(((contacts as any[]) || []).map(c => [c.user_id, c.phone]))
 
       const peopleMap = new Map((people || []).map((p: any) => [p.id, p]))
       const vpMap = new Map((vps || []).map((v: any) => [v.user_id, v]))
@@ -68,7 +71,7 @@ export default function PartTimeBoardPage() {
           ...r,
           full_name: p?.full_name || 'สัตวแพทย์',
           avatar_url: p?.avatar_url ?? null,
-          phone: p?.phone ?? null,
+          phone: phoneMap.get(r.vet_id) ?? null,
           show_phone: vp?.show_phone ?? true,
           allow_chat: vp?.allow_chat ?? true,
           title: vp?.title ?? null,

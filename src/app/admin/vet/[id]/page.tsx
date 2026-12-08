@@ -9,6 +9,7 @@ import { ArrowLeft, CheckCircle, XCircle, ExternalLink, PlayCircle, ShieldCheck,
 import toast from 'react-hot-toast'
 import { AdminDetailSkeleton } from '@/components/AdminSkeleton'
 import { createNotification } from '@/lib/notifications'
+import { notifyUser } from '@/lib/telegram'
 
 const STATUS_CONFIG = {
   pending:   { label: 'รอตรวจสอบ',     color: 'text-amber-600 bg-amber-50 border-amber-200' },
@@ -74,14 +75,7 @@ export default function AdminVetDetailPage() {
   }, [id])
 
   const notifyVet = async (message: string) => {
-    const { data } = await supabase.from('profiles').select('telegram_chat_id').eq('id', id).single()
-    const chatId = (data as any)?.telegram_chat_id
-    if (!chatId) return
-    await fetch('/api/notify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, message }),
-    })
+    await notifyUser(id, message)
   }
 
   const handleStartReview = async () => {

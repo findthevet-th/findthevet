@@ -53,11 +53,15 @@ export default function OwnerHistoryPage() {
 
       // ดึงชื่อหมอ
       const vetIds = Array.from(new Set((bookings || []).map(b => b.vet_id)))
-      const { data: vetProfiles } = vetIds.length
-        ? await supabase.from('profiles').select('id, full_name, phone').in('id', vetIds)
-        : { data: [] }
+      const [{ data: vetProfiles }, { data: vetContacts }] = vetIds.length
+        ? await Promise.all([
+            supabase.from('profiles').select('id, full_name').in('id', vetIds),
+            supabase.rpc('get_vet_contacts', { p_ids: vetIds }), // เบอร์ตามสวิตช์ show_phone ของหมอ
+          ])
+        : [{ data: [] }, { data: [] }]
 
-      const vetMap = Object.fromEntries((vetProfiles || []).map(p => [p.id, p]))
+      const phoneById = new Map(((vetContacts as any[]) || []).map(c => [c.user_id, c.phone]))
+      const vetMap = Object.fromEntries(((vetProfiles as any[]) || []).map(p => [p.id, { ...p, phone: phoneById.get(p.id) ?? null }]))
       const bookingMap = Object.fromEntries(
         (bookings || []).map(b => [b.appointment_id, {
           vet_name: vetMap[b.vet_id]?.full_name || null,

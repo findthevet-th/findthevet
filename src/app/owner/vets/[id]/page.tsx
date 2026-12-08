@@ -71,32 +71,23 @@ export default function VetDetailPage() {
     const load = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) setMe(user.id)
+      // get_public_vet ส่งช่องทางติดต่อมาเฉพาะช่องที่หมอเปิดไว้ (ปิด = null) จึงตั้ง show_* = true ได้เลย
       const [{ data: vp }, { data: schedules }] = await Promise.all([
-        supabase
-          .from('vet_profiles')
-          .select(`
-            user_id, bio, license_number, additional_education,
-            is_available, is_hidden, location_name, acupuncture_fee, travel_rate,
-            show_phone, show_line, show_facebook, allow_chat,
-            profiles!inner(full_name, avatar_url, phone, line_id, facebook_url)
-          `)
-          .eq('user_id', id)
-          .single(),
+        supabase.rpc('get_public_vet', { p_vet_id: id }),
         supabase.from('vet_schedules').select('*').eq('vet_id', id).order('created_at'),
       ])
 
       if (!vp) { setLoading(false); return }
+      const v = vp as any
       setVet({
-        ...(vp as any),
-        full_name: (vp as any).profiles?.full_name || '',
-        avatar_url: (vp as any).profiles?.avatar_url || null,
-        phone: (vp as any).profiles?.phone || null,
-        line_id: (vp as any).profiles?.line_id || null,
-        facebook_url: (vp as any).profiles?.facebook_url || null,
-        show_phone: (vp as any).show_phone ?? true,
-        show_line: (vp as any).show_line ?? false,
-        show_facebook: (vp as any).show_facebook ?? false,
-        allow_chat: (vp as any).allow_chat ?? true,
+        ...v,
+        is_hidden: !!v.hidden,
+        full_name: v.full_name || '',
+        additional_education: v.additional_education || [],
+        show_phone: true,
+        show_line: true,
+        show_facebook: true,
+        allow_chat: v.allow_chat ?? true,
         schedules: (schedules as VetSchedule[]) || [],
       })
       setLoading(false)
@@ -106,7 +97,7 @@ export default function VetDetailPage() {
 
   if (loading) return <LoadingScreen />
   if (!vet) return <div className="text-center py-20 text-gray-400">ไม่พบข้อมูลหมอ</div>
-  if (vet.is_hidden && me !== vet.user_id) {
+  if (vet.is_hidden) {
     return (
       <div className="max-w-lg mx-auto text-center py-20 px-4">
         <p className="text-gray-500 font-medium">โปรไฟล์นี้ถูกซ่อนชั่วคราว</p>

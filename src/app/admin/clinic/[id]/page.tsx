@@ -7,7 +7,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import { ArrowLeft, CheckCircle, XCircle, ExternalLink, MapPin, Phone, Clock, Building2, Globe, Save, PlayCircle, Check } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { notifyAdmin } from '@/lib/telegram'
+import { notifyAdmin, notifyUser } from '@/lib/telegram'
 import { AdminDetailSkeleton } from '@/components/AdminSkeleton'
 import { createNotification } from '@/lib/notifications'
 import ClinicEditReviewList from '@/components/admin/ClinicEditReviewList'
@@ -77,9 +77,12 @@ export default function AdminClinicDetailPage() {
         const c = data as any
         // ดึง owner แยก
         if (c.owner_vet_id) {
-          const { data: ownerData } = await supabase
-            .from('profiles').select('full_name, phone, email, line_id').eq('id', c.owner_vet_id).single()
-          c.owner = ownerData
+          const [{ data: ownerData }, { data: contacts }] = await Promise.all([
+            supabase.from('profiles').select('full_name, email').eq('id', c.owner_vet_id).single(),
+            supabase.rpc('admin_get_contacts', { p_ids: [c.owner_vet_id] }),
+          ])
+          const ct = ((contacts as any[]) || [])[0]
+          c.owner = ownerData ? { ...ownerData, phone: ct?.phone ?? null, line_id: ct?.line_id ?? null } : null
         }
         setClinic(c)
         setOwnerId(c.owner_vet_id)
@@ -130,14 +133,7 @@ export default function AdminClinicDetailPage() {
 
   const notifyOwner = async (message: string) => {
     if (!ownerId) return
-    const { data } = await supabase.from('profiles').select('telegram_chat_id').eq('id', ownerId).single()
-    const chatId = (data as any)?.telegram_chat_id
-    if (!chatId) return
-    await fetch('/api/notify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, message }),
-    })
+    await notifyUser(ownerId, message)
   }
 
   const adminUpdate = async (status: string, rejectReasonText?: string) => {

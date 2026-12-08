@@ -164,12 +164,9 @@ export default function OPDDetailPage() {
     if (!showLinkOwner || ownerQuery.trim().length < 2) { setOwnerResults([]); return }
     setSearchingOwner(true)
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('profiles')
-        .select('id, full_name, phone')
-        .eq('role', 'owner')
-        .ilike('full_name', `%${ownerQuery.trim()}%`)
-        .limit(8)
-      setOwnerResults((data as any) || [])
+      // เบอร์เจ้าของเห็นแค่ 4 ตัวท้าย (ไว้แยกคนชื่อซ้ำ) — ฟังก์ชันใน DB ให้เฉพาะหมอเรียก
+      const { data } = await supabase.rpc('search_owners_for_vet', { p_query: ownerQuery.trim() })
+      setOwnerResults(((data as any[]) || []).map(o => ({ id: o.id, full_name: o.full_name, phone: o.phone_hint })))
       setSearchingOwner(false)
     }, 350)
     return () => clearTimeout(t)

@@ -231,8 +231,8 @@ export default function AdminDashboard() {
       { count: clinicCount },
       { count: hospitalCount },
     ] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, phone, avatar_url, created_at', { count: 'exact' }).eq('role', 'owner').order('created_at', { ascending: false }),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }).in('role', ['vet', 'admin']),
+      supabase.from('profiles').select('id, full_name, avatar_url, created_at', { count: 'exact' }).eq('role', 'owner').order('created_at', { ascending: false }),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).in('role', ['vet', 'admin']),
       supabase.from('bookings').select(`
         *,
         appointments(pet_name, preferred_datetime, profiles:owner_id(full_name)),
@@ -282,7 +282,13 @@ export default function AdminDashboard() {
     const totalPlatformFee = bk.reduce((s, b) => s + (b.platform_fee || 0), 0)
     const totalPayout = completed.reduce((s, b) => s + (b.vet_payout || 0), 0)
 
-    setOwners((ownerData || []) as OwnerRow[])
+    // เบอร์ของคนอื่นอ่านตรงจาก profiles ไม่ได้แล้ว — แอดมินดึงผ่าน admin_get_contacts
+    const ownerRows = (ownerData || []) as any[]
+    const { data: ownerContacts } = ownerRows.length
+      ? await supabase.rpc('admin_get_contacts', { p_ids: ownerRows.map(o => o.id) })
+      : { data: [] }
+    const phoneById = new Map(((ownerContacts as any[]) || []).map(c => [c.id, c.phone]))
+    setOwners(ownerRows.map(o => ({ ...o, phone: phoneById.get(o.id) ?? null })) as OwnerRow[])
     setSpecialtyTypes((spData || []) as any)
     const clinicList = (clinicData || []) as ClinicRow[]
     const ownerIds = Array.from(new Set(clinicList.map(c => c.owner_vet_id).filter(Boolean))) as string[]

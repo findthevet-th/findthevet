@@ -10,7 +10,7 @@ import type { Booking, Appointment } from '@/lib/types'
 
 interface HistoryBooking extends Booking {
   appointments: Appointment & {
-    owner_profile: { full_name: string; phone: string | null }
+    owner_profile: { full_name: string; phone?: string | null }
   }
 }
 
@@ -30,7 +30,7 @@ export default function VetHistoryPage() {
           *,
           appointments (
             pet_name, pet_type, pet_age, preferred_datetime, location_address,
-            owner_profile:owner_id (full_name, phone)
+            owner_profile:owner_id (full_name)
           )
         `)
         .eq('vet_id', user.id)
