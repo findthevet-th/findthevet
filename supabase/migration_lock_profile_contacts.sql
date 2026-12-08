@@ -123,6 +123,13 @@ revoke select on public.profiles from anon, authenticated;
 grant select (id, role, full_name, avatar_url, created_at, email, provider)
   on public.profiles to authenticated;
 
+-- Supabase แจก EXECUTE ให้ anon อัตโนมัติ (default privileges) — revoke from public
+-- ใน STEP 1 ถอนไม่ออก ต้องถอนจาก anon ตรงๆ (พบ 2026-12-08: anon เรียกได้ 200)
+revoke execute on function public.get_my_contact() from anon;
+revoke execute on function public.get_vet_contacts(uuid[]) from anon;
+revoke execute on function public.search_owners_for_vet(text) from anon;
+revoke execute on function public.admin_get_contacts(uuid[]) from anon;
+
 -- ยืนยันหลังรัน (ด้วย JWT ของผู้ใช้ทั่วไป):
 --   GET /rest/v1/profiles?select=phone      → 42501 permission denied
 --   GET /rest/v1/profiles?select=id,full_name → ได้ตามปกติ
