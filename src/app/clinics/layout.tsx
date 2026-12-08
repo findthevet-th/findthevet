@@ -1,35 +1,11 @@
-import { redirect } from 'next/navigation'
-import { createServerSupabaseClient } from '@/lib/supabaseServer'
-import Navbar from '@/components/Navbar'
-import type { Profile } from '@/lib/types'
+import type { Metadata } from 'next'
+import SearchShell from '@/components/SearchShell'
 
-export default async function ClinicsLayout({ children }: { children: React.ReactNode }) {
-  const supabase = createServerSupabaseClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/auth/login')
+export const metadata: Metadata = {
+  title: 'คลินิกฝังเข็มและกายภาพบำบัดสัตว์ — FindTheVet',
+  description: 'ค้นหาคลินิกและโรงพยาบาลสัตว์ที่มีบริการฝังเข็มและกายภาพบำบัด แยกตามจังหวัด พร้อมเวลาเปิดและเบอร์โทร',
+}
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single()
-
-  if (!profile || !['owner', 'vet', 'admin'].includes(profile.role)) redirect('/auth/login')
-
-  let fullNameEn: string | null = null
-  if (profile.role === 'vet' || profile.role === 'admin') {
-    const { data: vp } = await supabase
-      .from('vet_profiles')
-      .select('full_name_en')
-      .eq('user_id', user.id)
-      .single()
-    fullNameEn = vp?.full_name_en ?? null
-  }
-
-  return (
-    <div className="min-h-screen">
-      <Navbar profile={profile as Profile} fullNameEn={fullNameEn} />
-      <main className="max-w-5xl mx-auto px-4 py-8 pb-24 sm:pb-8">{children}</main>
-    </div>
-  )
+export default function ClinicsLayout({ children }: { children: React.ReactNode }) {
+  return <SearchShell>{children}</SearchShell>
 }

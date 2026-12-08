@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
 import Image from 'next/image'
 import { ShieldCheck, ExternalLink, MapPin, Calendar, ArrowLeft, Phone, Clock, Stethoscope, MessageCircle, Facebook } from 'lucide-react'
+import Link from 'next/link'
 import ChatButton from '@/components/ChatButton'
 import { useLang } from '@/contexts/LanguageContext'
 import { toProvinceEn } from '@/lib/provinces'
@@ -35,18 +36,14 @@ interface VetDetail {
   license_number: string | null
   additional_education: string[]
   is_available: boolean
-  is_hidden: boolean
+  hidden: boolean
   location_name: string | null
-  acupuncture_fee: number | null
-  travel_rate: number | null
   full_name: string
   avatar_url: string | null
+  // ช่องทางติดต่อ — ฟังก์ชันใน DB ส่งมาเฉพาะช่องที่หมอเปิดสวิตช์ไว้ (ปิด = null)
   phone: string | null
   line_id: string | null
   facebook_url: string | null
-  show_phone: boolean
-  show_line: boolean
-  show_facebook: boolean
   allow_chat: boolean
   schedules: VetSchedule[]
   specialties: { name_th: string; name_en: string }[]
@@ -79,35 +76,21 @@ export default function VetDetailPage() {
     const load = async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (user) setMe(user.id)
-      const [{ data: vp }, { data: schedules }, { data: vetSp }] = await Promise.all([
-        supabase
-          .from('vet_profiles')
-          .select(`
-            user_id, title, full_name_en, bio, license_number, additional_education,
-            is_available, is_hidden, location_name, acupuncture_fee, travel_rate,
-            show_phone, show_line, show_facebook, allow_chat,
-            profiles!inner(full_name, avatar_url, phone, line_id, facebook_url)
-          `)
-          .eq('user_id', id)
-          .single(),
+      // get_public_vet = ฟังก์ชันใน DB ที่ส่งเฉพาะข้อมูลสาธารณะ — คนที่ยังไม่ล็อกอินก็เรียกได้
+      const [{ data: vp }, { data: schedules }] = await Promise.all([
+        supabase.rpc('get_public_vet', { p_vet_id: id }),
         supabase.from('vet_schedules').select('*').eq('vet_id', id).order('created_at'),
-        supabase.from('vet_specialties').select('specialty_types(name_th, name_en)').eq('vet_id', id),
       ])
 
       if (!vp) { setLoading(false); return }
+      const v = vp as any
       setVet({
-        ...(vp as any),
-        full_name: (vp as any).profiles?.full_name || '',
-        avatar_url: (vp as any).profiles?.avatar_url || null,
-        phone: (vp as any).profiles?.phone || null,
-        line_id: (vp as any).profiles?.line_id || null,
-        facebook_url: (vp as any).profiles?.facebook_url || null,
-        show_phone: (vp as any).show_phone ?? true,
-        show_line: (vp as any).show_line ?? false,
-        show_facebook: (vp as any).show_facebook ?? false,
-        allow_chat: (vp as any).allow_chat ?? true,
+        ...v,
+        full_name: v.full_name || '',
+        additional_education: v.additional_education || [],
+        allow_chat: v.allow_chat ?? true,
         schedules: (schedules as VetSchedule[]) || [],
-        specialties: (vetSp || []).map((s: any) => s.specialty_types).filter(Boolean),
+        specialties: v.specialties || [],
       })
       setLoading(false)
     }
@@ -116,7 +99,7 @@ export default function VetDetailPage() {
 
   if (loading) return <LoadingScreen />
   if (!vet) return <div className="text-center py-20 text-gray-400">{t.vetDetail.notFound}</div>
-  if (vet.is_hidden && me !== vet.user_id) {
+  if (vet.hidden) {
     return (
       <div className="max-w-lg mx-auto text-center py-20 px-4">
         <p className="text-gray-500 font-medium">โปรไฟล์นี้ถูกซ่อนชั่วคราว</p>
@@ -125,11 +108,9 @@ export default function VetDetailPage() {
     )
   }
 
-  const hasContact =
-    (vet.show_phone && !!vet.phone) ||
-    (vet.show_line && !!vet.line_id) ||
-    (vet.show_facebook && !!vet.facebook_url)
+  const hasContact = !!vet.phone || !!vet.line_id || !!vet.facebook_url
   const canChat = vet.allow_chat && !!me && me !== vet.user_id
+  const loginToChat = vet.allow_chat && !me
   const fbHref = vet.facebook_url?.startsWith('http')
     ? vet.facebook_url
     : `https://facebook.com/${(vet.facebook_url || '').replace(/^@/, '')}`
@@ -137,7 +118,7 @@ export default function VetDetailPage() {
   return (
     <div className="max-w-lg mx-auto space-y-4">
       <div className="flex items-center gap-3 mb-2">
-        <button onClick={() => router.back()}
+        <button onClick={() => (window.history.length > 1 ? router.back() : router.push('/vets'))}
           className="p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -222,13 +203,13 @@ export default function VetDetailPage() {
       )}
 
       {/* ช่องทางติดต่อ — หมอเลือกเปิด/ปิดได้เอง */}
-      {(hasContact || canChat) && (
+      {(hasContact || canChat || loginToChat) && (
         <div className="card space-y-3">
           <p className="text-sm font-semibold text-gray-500">
             {lang === 'en' ? 'Contact' : 'ช่องทางติดต่อ'}
           </p>
 
-          {vet.show_phone && vet.phone && (
+          {vet.phone && (
             <a href={`tel:${vet.phone}`} className="flex items-center gap-3 group">
               <Phone className="w-4 h-4 text-primary-500 shrink-0" />
               <div>
@@ -238,7 +219,7 @@ export default function VetDetailPage() {
             </a>
           )}
 
-          {vet.show_line && vet.line_id && (
+          {vet.line_id && (
             <div className="flex items-center gap-3">
               <MessageCircle className="w-4 h-4 text-green-500 shrink-0" />
               <div>
@@ -248,7 +229,7 @@ export default function VetDetailPage() {
             </div>
           )}
 
-          {vet.show_facebook && vet.facebook_url && (
+          {vet.facebook_url && (
             <a href={fbHref} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 group">
               <Facebook className="w-4 h-4 text-blue-500 shrink-0" />
               <div>
@@ -259,6 +240,13 @@ export default function VetDetailPage() {
           )}
 
           {canChat && <ChatButton targetUserId={vet.user_id} className="w-full" />}
+          {loginToChat && (
+            <Link href="/auth/login"
+              className="flex items-center justify-center gap-2 w-full text-sm font-medium text-primary-700 border border-primary-200 rounded-xl py-2.5 hover:bg-primary-50 dark:text-primary-300 dark:border-primary-700 dark:hover:bg-gray-800">
+              <MessageCircle className="w-4 h-4" />
+              {lang === 'en' ? 'Log in to chat with this vet' : 'เข้าสู่ระบบเพื่อทักแชทหาหมอ'}
+            </Link>
+          )}
         </div>
       )}
 

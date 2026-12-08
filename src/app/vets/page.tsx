@@ -9,6 +9,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useLang } from '@/contexts/LanguageContext'
 import { toProvinceEn } from '@/lib/provinces'
+import FocusChips from '@/components/FocusChips'
+import { matchesFocus, readSearchParams, writeSearchParams, FOCUS_IDS, type FocusFilter } from '@/lib/focus'
 
 interface Slot {
   day: number
@@ -29,15 +31,17 @@ interface VetInfo {
   user_id: string
   title: string | null
   full_name_en: string | null
-  bio: string | null
   license_number: string | null
   additional_education: string[]
   is_available: boolean
   location_name: string | null
   full_name: string
   avatar_url: string | null
+  specialty_ids: string[]
   schedules: VetSchedule[]
 }
+
+interface SpecialtyType { id: string; name_th: string; name_en: string }
 
 const EDU_LABELS: Record<string, string> = {
   internship: 'Internship',
@@ -57,18 +61,22 @@ export default function VetsPage() {
   const [loading, setLoading] = useState(true)
   const [searchText, setSearchText] = useState('')
   const [provinceFilter, setProvinceFilter] = useState('')
+  const [focus, setFocus] = useState<FocusFilter>('focus')
+  const [specialtyNames, setSpecialtyNames] = useState<Record<string, SpecialtyType>>({})
 
   useEffect(() => {
+    const fromUrl = readSearchParams()
+    setFocus(fromUrl.focus)
+    setProvinceFilter(fromUrl.province)
+
     const load = async () => {
-      const [{ data: vetData }, { data: scheduleData }] = await Promise.all([
-        supabase
-          .from('vet_profiles')
-          .select(`user_id, title, full_name_en, bio, license_number, additional_education, is_available, location_name, profiles!inner(full_name, avatar_url)`)
-          .eq('is_verified', true)
-          .eq('is_hidden', false)
-          .order('is_available', { ascending: false }),
+      // get_public_vets = ฟังก์ชันใน DB ที่ส่งเฉพาะข้อมูลสาธารณะ — คนที่ยังไม่ล็อกอินก็เรียกได้
+      const [{ data: vetData }, { data: scheduleData }, { data: spData }] = await Promise.all([
+        supabase.rpc('get_public_vets'),
         supabase.from('vet_schedules').select('*').order('created_at', { ascending: true }),
+        supabase.from('specialty_types').select('id, name_th, name_en'),
       ])
+      setSpecialtyNames(Object.fromEntries(((spData as SpecialtyType[]) || []).map(s => [s.id, s])))
 
       const schedulesByVet: Record<string, VetSchedule[]> = {}
       for (const s of (scheduleData || [])) {
@@ -76,10 +84,10 @@ export default function VetsPage() {
         schedulesByVet[s.vet_id].push(s as VetSchedule)
       }
 
-      const mapped = (vetData || []).map((v: any) => ({
+      const mapped = ((vetData as any[]) || []).map(v => ({
         ...v,
-        full_name: v.profiles?.full_name || '',
-        avatar_url: v.profiles?.avatar_url || null,
+        full_name: v.full_name || '',
+        specialty_ids: v.specialty_ids || [],
         schedules: schedulesByVet[v.user_id] || [],
       }))
       setVets(mapped)
@@ -88,11 +96,17 @@ export default function VetsPage() {
     load()
   }, [])
 
+  const changeFocus = (f: FocusFilter) => { setFocus(f); writeSearchParams(f, provinceFilter) }
+  const changeProvince = (p: string) => { setProvinceFilter(p); writeSearchParams(focus, p) }
+
+  const inFocus = vets.filter(v => matchesFocus(v.specialty_ids, focus))
+
+  // จังหวัดในตัวเลือก = เฉพาะจังหวัดที่มีหมอในหมวดที่เลือกอยู่ (กันเลือกแล้วว่าง)
   const allProvinces = Array.from(new Set(
-    vets.flatMap(v => v.schedules.map(s => s.province))
+    inFocus.flatMap(v => v.schedules.map(s => s.province)).concat(provinceFilter ? [provinceFilter] : [])
   )).sort()
 
-  const filtered = vets.filter(v => {
+  const filtered = inFocus.filter(v => {
     const search = searchText.toLowerCase().trim()
     const matchSearch = !search ||
       v.full_name.toLowerCase().includes(search) ||
@@ -130,6 +144,7 @@ export default function VetsPage() {
       </div>
 
       <div className="space-y-2 mb-4">
+        <FocusChips value={focus} onChange={changeFocus} lang={lang} />
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input type="text" value={searchText} onChange={e => setSearchText(e.target.value)}
@@ -138,7 +153,7 @@ export default function VetsPage() {
         {allProvinces.length > 0 && (
           <div className="flex items-center gap-2">
             <MapPin className="w-4 h-4 text-gray-400 shrink-0" />
-            <select value={provinceFilter} onChange={e => setProvinceFilter(e.target.value)} className="input flex-1">
+            <select value={provinceFilter} onChange={e => changeProvince(e.target.value)} className="input flex-1">
               <option value="">{t.vets.allProvinces}</option>
               {allProvinces.map(p => <option key={p} value={p}>{p}</option>)}
             </select>
@@ -149,11 +164,17 @@ export default function VetsPage() {
       {filtered.length === 0 ? (
         <div className="card text-center text-gray-400 py-12">
           <Stethoscope className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p>{searchText || provinceFilter ? t.vets.noResult : t.vets.empty}</p>
+          <p>{searchText || provinceFilter || focus !== 'all' ? t.vets.noResult : t.vets.empty}</p>
           {(searchText || provinceFilter) && (
-            <button onClick={() => { setSearchText(''); setProvinceFilter('') }}
+            <button onClick={() => { setSearchText(''); changeProvince('') }}
               className="text-primary-500 text-sm mt-2 hover:underline">
               {t.vets.clearSearch}
+            </button>
+          )}
+          {focus !== 'all' && (
+            <button onClick={() => changeFocus('all')}
+              className="block mx-auto text-primary-500 text-sm mt-2 hover:underline">
+              {lang === 'en' ? 'Show all vets' : 'ดูหมอทั้งหมด'}
             </button>
           )}
         </div>
@@ -200,6 +221,28 @@ export default function VetsPage() {
                       ))}
                     </div>
                   )}
+                  {vet.specialty_ids.length > 0 && (() => {
+                    // ป้ายฝังเข็ม/กายภาพแสดงเสมอ สาขาอื่นแสดงแค่ 2 อันแล้วสรุปเป็น +N (บางคนติ๊กไว้เป็นสิบ)
+                    const named = vet.specialty_ids.filter(id => specialtyNames[id])
+                    const focusOnes = named.filter(id => FOCUS_IDS.includes(id)).sort((a, b) => FOCUS_IDS.indexOf(a) - FOCUS_IDS.indexOf(b))
+                    const others = named.filter(id => !FOCUS_IDS.includes(id))
+                    const shown = [...focusOnes, ...others.slice(0, 2)]
+                    const more = others.length - Math.min(others.length, 2)
+                    return (
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {shown.map(id => (
+                          <span key={id} className={`text-xs px-2 py-0.5 rounded-full border ${
+                            FOCUS_IDS.includes(id)
+                              ? 'bg-green-50 text-green-700 border-green-200'
+                              : 'bg-gray-50 text-gray-500 border-gray-200 dark:bg-gray-800 dark:text-gray-400 dark:border-gray-700'
+                          }`}>
+                            {lang === 'en' ? specialtyNames[id].name_en : specialtyNames[id].name_th}
+                          </span>
+                        ))}
+                      {more > 0 && <span className="text-xs text-gray-400 px-1 py-0.5">+{more}</span>}
+                    </div>
+                    )
+                  })()}
                   {vet.additional_education?.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1">
                       {vet.additional_education.map(k => (

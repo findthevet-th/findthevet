@@ -14,7 +14,7 @@ const t = {
     },
     vets: {
       title: 'รายชื่อสัตวแพทย์',
-      subtitle: 'สัตวแพทย์ฝังเข็มที่ลงทะเบียนในระบบ FindTheVet',
+      subtitle: 'สัตวแพทย์ฝังเข็มและกายภาพบำบัดสัตว์ที่ลงทะเบียนใน FindTheVet',
       verifyTitle: 'วิธีตรวจสอบใบอนุญาตประกอบวิชาชีพ',
       verifyDesc: 'พิมพ์ชื่อหรือนามสกุลของหมอที่เว็บสัตวแพทยสภา เพื่อยืนยันว่าเป็นสัตวแพทย์จริง',
       verifyLink: 'ไปที่เว็บสัตวแพทยสภา',
@@ -94,7 +94,7 @@ const t = {
     },
     vets: {
       title: 'Veterinarians',
-      subtitle: 'Acupuncture veterinarians registered on FindTheVet',
+      subtitle: 'Veterinary acupuncture and rehabilitation vets on FindTheVet',
       verifyTitle: 'How to verify a license',
       verifyDesc: 'Search the vet\'s name on the Veterinary Council of Thailand website to confirm their credentials.',
       verifyLink: 'Visit Veterinary Council',

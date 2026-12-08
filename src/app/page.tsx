@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { Phone, Shield, Search, ClipboardList, Building2, UserCircle } from 'lucide-react'
+import { Phone, Shield, Search, ClipboardList, Building2, UserCircle, Activity, Sparkles, ArrowRight } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect } from 'react'
 
@@ -23,25 +23,31 @@ export default function LandingPage() {
           <div className="flex justify-center mb-8">
             <Image src="/FindTheVet.png" alt="FindTheVet" width={280} height={100} className="h-32 w-auto brightness-0 invert" priority />
           </div>
-          <p className="text-xl md:text-2xl text-primary-100 mb-2">
-            สัตวแพทย์ไหนดี? เราช่วยคุณหาได้
-          </p>
+          <h1 className="text-2xl md:text-3xl font-bold mb-3">
+            หาหมอฝังเข็ม และกายภาพบำบัดสัตว์ ใกล้คุณ
+          </h1>
           <p className="text-primary-200 mb-10 max-w-xl mx-auto">
-            ค้นหาสัตวแพทย์และคลินิกใกล้บ้าน ดูโปรไฟล์ ใบอนุญาต และตารางออกตรวจได้เลย
+            ขาหลังอ่อนแรง หมอนรองกระดูกทับเส้น ฟื้นตัวหลังผ่าตัด หรือปวดข้อในสัตว์สูงวัย —
+            ดูรายชื่อหมอ จังหวัดที่ออกตรวจ และติดต่อหมอได้เลย ไม่ต้องสมัครสมาชิก
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/auth/register?role=owner" className="bg-white text-navy-700 font-bold py-3 px-8 rounded-xl hover:bg-gray-100 transition-colors">
-              ฉันเป็นเจ้าของสัตว์
+          <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-xl mx-auto">
+            <Link href="/vets?s=acu" className="flex-1 flex items-center justify-center gap-2 bg-white text-navy-700 font-bold py-4 px-6 rounded-xl hover:bg-gray-100 transition-colors">
+              <Sparkles className="w-5 h-5" /> หาหมอฝังเข็ม
             </Link>
-            <Link href="/auth/register?role=vet" className="bg-primary-500 text-white font-bold py-3 px-8 rounded-xl border-2 border-white/30 hover:bg-primary-400 transition-colors">
-              ฉันเป็นสัตวแพทย์
+            <Link href="/vets?s=rehab" className="flex-1 flex items-center justify-center gap-2 bg-white text-navy-700 font-bold py-4 px-6 rounded-xl hover:bg-gray-100 transition-colors">
+              <Activity className="w-5 h-5" /> หาหมอกายภาพบำบัด
             </Link>
           </div>
-          <p className="mt-6 text-gray-300 text-sm">
-            มีบัญชีแล้ว?{' '}
-            <Link href="/auth/login" className="underline hover:text-white">
-              เข้าสู่ระบบ
+          <p className="mt-5 text-sm">
+            <Link href="/clinics" className="inline-flex items-center gap-1 text-primary-100 underline hover:text-white">
+              ดูคลินิกที่มีบริการฝังเข็ม / กายภาพ <ArrowRight className="w-4 h-4" />
             </Link>
+          </p>
+          <p className="mt-8 text-gray-300 text-sm">
+            เป็นสัตวแพทย์?{' '}
+            <Link href="/auth/register?role=vet" className="underline hover:text-white">ลงโปรไฟล์หมอ</Link>
+            {' · '}มีบัญชีแล้ว?{' '}
+            <Link href="/auth/login" className="underline hover:text-white">เข้าสู่ระบบ</Link>
           </p>
         </div>
       </section>
@@ -59,7 +65,7 @@ export default function LandingPage() {
             </div>
             <div className="space-y-5">
               {[
-                { icon: Search, step: '1', title: 'ค้นหาหมอใกล้คุณ', desc: 'ค้นหาสัตวแพทย์ตามจังหวัด ดูโปรไฟล์และตารางออกตรวจ' },
+                { icon: Search, step: '1', title: 'เลือกฝังเข็มหรือกายภาพ', desc: 'กรองตามจังหวัด ดูโปรไฟล์และตารางออกตรวจของหมอ' },
                 { icon: Shield, step: '2', title: 'ตรวจสอบใบอนุญาต', desc: 'หมอทุกคนแสดงเลขใบอนุญาต พร้อมลิงก์ตรวจสอบจากสัตวแพทยสภา' },
                 { icon: Phone, step: '3', title: 'ติดต่อหมอได้เลย', desc: 'ดูเบอร์โทรและตารางออกตรวจ แล้วติดต่อนัดหมายโดยตรง' },
               ].map(({ icon: Icon, step, title, desc }) => (
@@ -85,7 +91,7 @@ export default function LandingPage() {
             </div>
             <div className="space-y-5">
               {[
-                { icon: UserCircle, step: '1', title: 'สร้างโปรไฟล์หมอ', desc: 'กรอกข้อมูล ใบอนุญาต ตารางออกตรวจ และประวัติการฝึกอบรม' },
+                { icon: UserCircle, step: '1', title: 'สร้างโปรไฟล์หมอ', desc: 'ใส่ใบอนุญาต ตารางออกตรวจ และติ๊กสาขาฝังเข็ม / กายภาพ ให้เจ้าของสัตว์ค้นเจอ' },
                 { icon: Building2, step: '2', title: 'เพิ่มคลินิก / รพ.สัตว์', desc: 'ลงทะเบียนสถานพยาบาลที่ทำงาน รอ Admin ตรวจสอบและอนุมัติ' },
                 { icon: ClipboardList, step: '3', title: 'บันทึก OPD', desc: 'จัดการข้อมูลสัตว์ป่วย บันทึกการรักษา และติดตามผลในระบบ' },
               ].map(({ icon: Icon, step, title, desc }) => (

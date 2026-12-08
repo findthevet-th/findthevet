@@ -9,8 +9,10 @@ import FeedbackButton from '@/components/FeedbackButton'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'FindTheVet — สัตวแพทย์ไหนดี',
-  description: 'ค้นหาสัตวแพทย์และคลินิกสัตว์ใกล้คุณ ดูโปรไฟล์ ใบอนุญาต และตารางออกตรวจได้เลย',
+  metadataBase: new URL('https://www.findthevet.com'),
+  title: 'FindTheVet — หาหมอฝังเข็มและกายภาพบำบัดสัตว์',
+  description: 'รวมสัตวแพทย์ฝังเข็มและกายภาพบำบัดสำหรับสุนัขและแมว ดูจังหวัดที่ออกตรวจ ใบอนุญาต และช่องทางติดต่อหมอได้เลย',
+  openGraph: { siteName: 'FindTheVet', locale: 'th_TH', type: 'website' },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

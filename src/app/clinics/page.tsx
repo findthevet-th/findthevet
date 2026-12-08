@@ -9,6 +9,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useLang } from '@/contexts/LanguageContext'
 import { toProvinceEn } from '@/lib/provinces'
+import FocusChips from '@/components/FocusChips'
+import { matchesFocus, readSearchParams, writeSearchParams, type FocusFilter } from '@/lib/focus'
 
 interface Clinic {
   id: string
@@ -42,8 +44,12 @@ export default function ClinicsPage() {
   const [typeFilter, setTypeFilter] = useState('')
   const [specialtyFilter, setSpecialtyFilter] = useState('')
   const [specialtyTypes, setSpecialtyTypes] = useState<SpecialtyType[]>([])
+  const [focus, setFocus] = useState<FocusFilter>('focus')
 
   useEffect(() => {
+    const fromUrl = readSearchParams()
+    setFocus(fromUrl.focus)
+    setProvinceFilter(fromUrl.province)
     const load = async () => {
       const [{ data }, { data: spData }] = await Promise.all([
         supabase
@@ -60,9 +66,17 @@ export default function ClinicsPage() {
     load()
   }, [])
 
-  const allProvinces = Array.from(new Set(clinics.map(c => c.province))).sort()
+  const changeFocus = (f: FocusFilter) => { setFocus(f); writeSearchParams(f, provinceFilter) }
+  const changeProvince = (p: string) => { setProvinceFilter(p); writeSearchParams(focus, p) }
 
-  const filtered = clinics.filter(c => {
+  const inFocus = clinics.filter(c =>
+    matchesFocus(c.clinic_specialties.map(sp => sp.specialty_types?.id).filter(Boolean) as string[], focus))
+
+  const allProvinces = Array.from(new Set(
+    inFocus.map(c => c.province).concat(provinceFilter ? [provinceFilter] : [])
+  )).sort()
+
+  const filtered = inFocus.filter(c => {
     const s = search.toLowerCase()
     const matchSearch = !s ||
       c.name.toLowerCase().includes(s) ||
@@ -89,11 +103,12 @@ export default function ClinicsPage() {
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{lang === 'en' ? 'Clinics & Hospitals' : 'คลินิกและโรงพยาบาลสัตว์'}</h1>
         <p className="text-gray-500 text-sm mt-0.5">
-          {lang === 'en' ? 'Find animal clinics and hospitals with acupuncture services' : 'ค้นหาคลินิกและโรงพยาบาลสัตว์ที่มีบริการฝังเข็ม'}
+          {lang === 'en' ? 'Clinics and animal hospitals offering acupuncture and rehabilitation' : 'คลินิกและโรงพยาบาลสัตว์ที่มีบริการฝังเข็มและกายภาพบำบัด'}
         </p>
       </div>
 
       <div className="space-y-2 mb-4">
+        <FocusChips value={focus} onChange={changeFocus} lang={lang} />
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <input type="text" value={search} onChange={e => setSearch(e.target.value)}
@@ -101,7 +116,7 @@ export default function ClinicsPage() {
             placeholder={lang === 'en' ? 'Search clinic, province, specialty...' : 'ค้นหาชื่อคลินิก, จังหวัด, แผนก...'} />
         </div>
         <div className="flex gap-2">
-          <select value={provinceFilter} onChange={e => setProvinceFilter(e.target.value)} className="input flex-1">
+          <select value={provinceFilter} onChange={e => changeProvince(e.target.value)} className="input flex-1">
             <option value="">{lang === 'en' ? 'All Provinces' : 'ทุกจังหวัด'}</option>
             {allProvinces.map(p => <option key={p} value={p}>{lang === 'en' ? toProvinceEn(p) : p}</option>)}
           </select>
@@ -124,8 +139,14 @@ export default function ClinicsPage() {
           <Building2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
           <p>{search || provinceFilter || typeFilter || specialtyFilter ? 'ไม่พบคลินิกที่ตรงกัน' : 'ยังไม่มีคลินิกในระบบ'}</p>
           {(search || provinceFilter || typeFilter || specialtyFilter) && (
-            <button onClick={() => { setSearch(''); setProvinceFilter(''); setTypeFilter(''); setSpecialtyFilter('') }}
+            <button onClick={() => { setSearch(''); changeProvince(''); setTypeFilter(''); setSpecialtyFilter('') }}
               className="text-primary-500 text-sm mt-2 hover:underline">ล้างการค้นหา</button>
+          )}
+          {focus !== 'all' && (
+            <button onClick={() => changeFocus('all')}
+              className="block mx-auto text-primary-500 text-sm mt-2 hover:underline">
+              {lang === 'en' ? 'Show all clinics' : 'ดูคลินิกทั้งหมด'}
+            </button>
           )}
         </div>
       ) : (

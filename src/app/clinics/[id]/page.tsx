@@ -80,19 +80,22 @@ export default function ClinicDetailPage() {
 
   useEffect(() => {
     const load = async () => {
-      const [{ data: c }, { data: schedules }, { data: { user } }] = await Promise.all([
+      const [{ data: c }, { data: { user } }] = await Promise.all([
         supabase
           .from('clinics')
           .select('*, clinic_specialties(*, specialty_types(name_th, name_en))')
           .eq('id', id)
           .eq('status', 'approved')
           .single(),
-        supabase
-          .from('vet_schedules')
-          .select('vet_id, vet_profiles!inner(title, full_name_en, is_available, profiles!inner(full_name, avatar_url))')
-          .eq('clinic_id', id),
         supabase.auth.getUser(),
       ])
+      // join ไป vet_profiles ได้เฉพาะคนที่ล็อกอิน (anon โดน RLS → 400) — คนทั่วไปใช้ get_public_vets ด้านล่าง
+      const { data: schedules } = user
+        ? await supabase
+            .from('vet_schedules')
+            .select('vet_id, vet_profiles!inner(title, full_name_en, is_available, profiles!inner(full_name, avatar_url))')
+            .eq('clinic_id', id)
+        : { data: null }
 
       setClinic(c as ClinicDetail)
 
@@ -101,7 +104,21 @@ export default function ClinicDetailPage() {
         setIsVetViewer(profile?.role === 'vet')
       }
 
-      if (schedules) {
+      if (!user) {
+        // ยังไม่ล็อกอิน: RLS ไม่ให้ join vet_profiles → ใช้รายชื่อหมอสาธารณะแทน
+        const [{ data: ids }, { data: pub }] = await Promise.all([
+          supabase.from('vet_schedules').select('vet_id').eq('clinic_id', id),
+          supabase.rpc('get_public_vets'),
+        ])
+        const here = new Set(((ids as any[]) || []).map(r => r.vet_id))
+        setVets(((pub as any[]) || []).filter(v => here.has(v.user_id)).map(v => ({
+          vet_id: v.user_id,
+          title: v.title,
+          full_name_en: v.full_name_en,
+          is_available: v.is_available,
+          profiles: { full_name: v.full_name, avatar_url: v.avatar_url },
+        })))
+      } else if (schedules) {
         const seen = new Set<string>()
         const unique = (schedules as any[]).filter(s => {
           if (seen.has(s.vet_id)) return false
