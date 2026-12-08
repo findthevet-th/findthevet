@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Phone, Shield, Search, ClipboardList, Building2, UserCircle, Activity, Sparkles, ArrowRight } from 'lucide-react'
+import { CONDITIONS } from '@/lib/conditions'
 import { useTheme } from 'next-themes'
 import { useEffect } from 'react'
 
@@ -49,6 +50,21 @@ export default function LandingPage() {
             {' · '}มีบัญชีแล้ว?{' '}
             <Link href="/auth/login" className="underline hover:text-white">เข้าสู่ระบบ</Link>
           </p>
+        </div>
+      </section>
+
+      {/* อาการ — เจ้าของสัตว์ค้นด้วยอาการ */}
+      <section className="max-w-5xl mx-auto px-4 pt-16">
+        <h2 className="text-2xl font-bold text-center mb-2 text-gray-900">น้องมีอาการแบบนี้ไหม?</h2>
+        <p className="text-center text-gray-500 text-sm mb-8">อ่านว่าควรสังเกตอะไร เมื่อไหร่ต้องรีบพบหมอ และหาหมอฝังเข็ม / กายภาพใกล้คุณ</p>
+        <div className="grid sm:grid-cols-2 gap-3">
+          {CONDITIONS.map(c => (
+            <Link key={c.slug} href={`/conditions/${c.slug}`}
+              className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-5 py-4 hover:border-primary-400 hover:bg-primary-50 transition-colors">
+              <span className="font-medium text-gray-800">{c.short}</span>
+              <ArrowRight className="w-4 h-4 text-gray-400 shrink-0" />
+            </Link>
+          ))}
         </div>
       </section>
 

@@ -143,6 +143,13 @@ export default function VetsPage() {
         </div>
       </div>
 
+      <p className="text-sm text-gray-500 mb-3">
+        {lang === 'en' ? 'Not sure where to start? ' : 'ไม่แน่ใจว่าต้องหาหมอแบบไหน? '}
+        <Link href="/conditions" className="text-primary-600 hover:underline">
+          {lang === 'en' ? 'Browse by condition' : 'ดูตามอาการของน้อง'}
+        </Link>
+      </p>
+
       <div className="space-y-2 mb-4">
         <FocusChips value={focus} onChange={changeFocus} lang={lang} />
         <div className="relative">
