@@ -43,7 +43,8 @@ export async function GET(request: NextRequest) {
   await supabase.from('profiles').update({ provider: 'google' }).eq('id', user.id)
 
   // ถ้ามี pending_oauth_role cookie (มาจากหน้าสมัคร)
-  const pendingRole = request.cookies.get('pending_oauth_role')?.value
+  const pendingCookie = request.cookies.get('pending_oauth_role')?.value
+  const pendingRole = pendingCookie === 'vet' || pendingCookie === 'owner' ? pendingCookie : null
   if (pendingRole) {
     await supabase.from('profiles').update({ role: pendingRole }).eq('id', user.id)
     await supabase.auth.updateUser({ data: { role: pendingRole } })
