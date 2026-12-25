@@ -9,9 +9,14 @@ export default function MoveDocsCard() {
   const [remaining, setRemaining] = useState(0)
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
+  const [checkError, setCheckError] = useState('')
 
   useEffect(() => {
-    fetch('/api/admin/move-docs').then(r => r.json()).then(d => setRemaining(d.remaining || 0)).catch(() => {})
+    fetch('/api/admin/move-docs', { cache: 'no-store' }).then(async r => {
+      const d = await r.json()
+      if (!r.ok) throw new Error(`${d.error || 'error'} (${r.status})`)
+      setRemaining(d.remaining)
+    }).catch(e => setCheckError(e?.message || 'error'))
   }, [])
 
   const run = async () => {
@@ -30,6 +35,13 @@ export default function MoveDocsCard() {
     setBusy(false)
   }
 
+  // เช็คไม่ได้ ≠ ย้ายครบแล้ว ห้ามซ่อนเงียบ
+  if (checkError) return (
+    <div className="card border-2 border-red-300">
+      <p className="font-semibold flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-red-500" /> เช็คใบอนุญาตที่ค้างในที่เก็บสาธารณะไม่ได้</p>
+      <p className="text-sm text-red-500 mt-1 break-words">{checkError}</p>
+    </div>
+  )
   if (!remaining) return null
   return (
     <div className="card border-2 border-amber-300">

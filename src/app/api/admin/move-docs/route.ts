@@ -17,17 +17,23 @@ const FOLDERS = [
   { folder: 'clinic-claims', kind: 'clinic-claim', table: 'clinic_ownership_requests', column: 'proof_url' },
 ] as const
 
+const fail = (error: string, status: number) => ({ res: NextResponse.json({ error }, { status }) })
+
+// แยกสาเหตุให้ชัด — การ์ดบน dashboard เอาข้อความนี้ไปแสดง
 async function authorize() {
   const { data: { user } } = await createServerSupabaseClient().auth.getUser()
-  if (!user || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null
+  if (!user) return fail('Forbidden', 403)
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return fail('เซิร์ฟเวอร์ยังไม่ได้ตั้งค่า SUPABASE_SERVICE_ROLE_KEY', 500)
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
-  const { data: me } = await admin.from('profiles').select('role').eq('id', user.id).single()
-  return me?.role === 'super_admin' ? { admin, userId: user.id } : null
+  const { data: me, error } = await admin.from('profiles').select('role').eq('id', user.id).single()
+  if (error) return fail(`อ่านสิทธิ์ผู้ใช้ไม่ได้: ${error.message}`, 500)
+  if (me?.role !== 'super_admin') return fail('Forbidden', 403)
+  return { admin, userId: user.id }
 }
 
-type Admin = NonNullable<Awaited<ReturnType<typeof authorize>>>['admin']
+type Admin = Extract<Awaited<ReturnType<typeof authorize>>, { userId: string }>['admin']
 
 async function listPending(admin: Admin) {
   const lists = await Promise.all(FOLDERS.map(async f => {
@@ -70,7 +76,7 @@ async function moveOne(admin: Admin, f: Awaited<ReturnType<typeof listPending>>[
 
 export async function GET() {
   const auth = await authorize()
-  if (!auth) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  if ('res' in auth) return auth.res
   try {
     return NextResponse.json({ remaining: (await listPending(auth.admin)).length })
   } catch (e: any) {
@@ -80,7 +86,7 @@ export async function GET() {
 
 export async function POST() {
   const auth = await authorize()
-  if (!auth) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  if ('res' in auth) return auth.res
   try {
     const pending = await listPending(auth.admin)
     const errors: string[] = []
