@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase'
 import { CheckCircle, XCircle, FileText, ChevronDown, ChevronUp, Eye, ShieldX } from 'lucide-react'
 import Link from 'next/link'
 import { AdminDashboardSkeleton } from '@/components/AdminSkeleton'
+import HomeVisitDocReviewList from '@/components/admin/HomeVisitDocReviewList'
 import PetOwnershipRequestList from '@/components/admin/PetOwnershipRequestList'
 import ClinicEditReviewList from '@/components/admin/ClinicEditReviewList'
 import ClinicOwnershipRequestList from '@/components/admin/ClinicOwnershipRequestList'
@@ -199,6 +200,9 @@ export default function AdminVerifyPage() {
             </div>
         }
       </div>
+
+      {/* บัญชีธนาคาร + certificate ของหมอที่รับงานตามบ้าน */}
+      <HomeVisitDocReviewList />
 
       {/* คำขอแก้ข้อมูล รพ./คลินิก */}
       <ClinicEditReviewList />

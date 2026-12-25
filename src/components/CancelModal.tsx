@@ -2,139 +2,64 @@
 
 import { useState } from 'react'
 import { X, AlertTriangle } from 'lucide-react'
-import { createClient } from '@/lib/supabase'
-import { calcPlatformFee } from '@/lib/distance'
-import { notifyUser } from '@/lib/telegram'
 import toast from 'react-hot-toast'
+import { createClient } from '@/lib/supabase'
+import { notifyAdmin, notifyUser } from '@/lib/telegram'
+import { baht, escapeHtml } from '@/lib/homeVisit'
 import type { Booking } from '@/lib/types'
 
 interface CancelModalProps {
   booking: Booking
   cancelledBy: 'owner' | 'vet'
-  ownerUserId?: string
-  petName?: string
+  ownerUserId: string
+  petName: string
   onClose: () => void
   onSuccess: () => void
 }
 
 export default function CancelModal({ booking, cancelledBy, ownerUserId, petName, onClose, onSuccess }: CancelModalProps) {
-  const [loading, setLoading] = useState(false)
   const supabase = createClient()
+  const [loading, setLoading] = useState(false)
 
-  const isOwnerCancel = cancelledBy === 'owner'
-
-  // คำนวณเงินที่แต่ละฝ่ายได้รับ
-  const platformFee = isOwnerCancel ? calcPlatformFee(booking.deposit_amount) : 0
-  const vetPayout = isOwnerCancel ? booking.deposit_amount - platformFee : 0
-  const ownerRefund = isOwnerCancel ? 0 : booking.deposit_amount
+  const byOwner = cancelledBy === 'owner'
+  const depositSent = booking.status === 'deposit_submitted' || booking.status === 'confirmed'
+  const deposit = baht(booking.deposit_amount)
 
   const handleCancel = async () => {
     setLoading(true)
+    const { error } = await supabase.rpc('cancel_home_visit', { p_appointment_id: booking.appointment_id })
+    if (error) { toast.error(error.message); setLoading(false); return }
 
-    const { error: bookingErr } = await supabase.from('bookings').update({
-      status: 'cancelled',
-      cancelled_by: cancelledBy,
-      cancelled_at: new Date().toISOString(),
-      platform_fee: platformFee,
-      vet_payout: isOwnerCancel ? vetPayout : 0,
-    }).eq('id', booking.id)
-
-    if (bookingErr) {
-      toast.error('เกิดข้อผิดพลาด: ' + bookingErr.message)
-      setLoading(false)
-      return
-    }
-
-    // อัปเดต appointment กลับเป็น open เพื่อให้หมอคนอื่นรับได้ (เฉพาะ vet ยกเลิก)
-    if (!isOwnerCancel) {
-      await supabase.from('appointments')
-        .update({ status: 'open' })
-        .eq('id', booking.appointment_id)
+    const pet = escapeHtml(petName)
+    if (byOwner) {
+      notifyUser(booking.vet_id, `❌ <b>FindTheVet — เจ้าของยกเลิกนัด</b>\n\nยกเลิกนัดของ <b>${pet}</b>`)
     } else {
-      await supabase.from('appointments')
-        .update({ status: 'cancelled' })
-        .eq('id', booking.appointment_id)
+      notifyUser(ownerUserId, `❌ <b>FindTheVet — หมอยกเลิกนัด</b>\n\nยกเลิกนัดของ <b>${pet}</b>${depositSent ? `\nหมอต้องโอนมัดจำ ${deposit} คืนให้คุณเต็มจำนวน` : ''}`)
+      // เงินอยู่กับหมอ ไม่ได้ผ่านระบบ — ให้แอดมินรู้ไว้เผื่อต้องตามเรื่องคืนเงิน
+      if (depositSent) notifyAdmin(`⚠️ <b>FindTheVet — หมอยกเลิกหลังเจ้าของโอนมัดจำ</b>\n\n<b>${pet}</b> มัดจำ ${deposit} ที่หมอต้องโอนคืนเจ้าของ`)
     }
-
-    // แจ้งเตือนฝ่ายตรงข้าม
-    const name = petName || 'สัตว์เลี้ยง'
-    if (isOwnerCancel) {
-      // เจ้าของยกเลิก → แจ้งหมอ
-      notifyUser(booking.vet_id, `❌ <b>FindTheVet — เจ้าของยกเลิกนัด</b>\n\nเจ้าของยกเลิกนัดสำหรับ <b>${name}</b>\nคุณได้รับเงินมัดจำ ${vetPayout.toLocaleString()} บาท (หลังหัก Platform Fee)`)
-    } else if (ownerUserId) {
-      // หมอยกเลิก → แจ้งเจ้าของ
-      notifyUser(ownerUserId, `❌ <b>FindTheVet — หมอยกเลิกงาน</b>\n\nหมอยกเลิกนัดสำหรับ <b>${name}</b>\nเงินมัดจำ ${ownerRefund.toLocaleString()} บาท จะถูกคืนให้คุณ`)
-    }
-
-    toast.success(isOwnerCancel ? 'ยกเลิกนัดแล้ว' : 'ยกเลิกงานแล้ว')
-    setLoading(false)
+    toast.success('ยกเลิกแล้ว')
     onSuccess()
   }
 
+  const message = !depositSent ? 'ยังไม่มีการโอนมัดจำ ยกเลิกได้โดยไม่มีค่าใช้จ่าย'
+    : byOwner ? `มัดจำ ${deposit} ที่โอนแล้วจะเป็นของหมอ ไม่ได้รับคืน`
+    : `คุณต้องโอนมัดจำ ${deposit} คืนให้เจ้าของเต็มจำนวน ติดต่อเจ้าของในแชทของนัดเพื่อขอเลขบัญชี`
+
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl w-full max-w-sm shadow-xl">
-        <div className="flex items-center justify-between p-5 border-b">
-          <h2 className="font-bold text-lg flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-red-500" />
-            {isOwnerCancel ? 'ยกเลิกนัดหมาย' : 'ยกเลิกงาน'}
-          </h2>
-          {!loading && <button onClick={onClose}><X className="w-5 h-5 text-gray-400" /></button>}
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div className="bg-white dark:bg-gray-900 rounded-2xl w-full max-w-sm shadow-xl">
+        <div className="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-800">
+          <h2 className="font-bold text-lg flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-red-500" /> ยกเลิกนัดของ {petName}</h2>
+          {!loading && <button onClick={onClose} aria-label="ปิด"><X className="w-5 h-5 text-gray-400" /></button>}
         </div>
-
         <div className="p-5 space-y-4">
-          <div className={`rounded-xl p-4 text-sm space-y-2 ${isOwnerCancel ? 'bg-red-50 border border-red-100' : 'bg-amber-50 border border-amber-100'}`}>
-            {isOwnerCancel ? (
-              <>
-                <p className="font-semibold text-red-700">⚠️ เงินมัดจำจะตกเป็นของหมอ</p>
-                <div className="text-red-600 space-y-1">
-                  <div className="flex justify-between">
-                    <span>มัดจำที่ชำระ</span>
-                    <span>{booking.deposit_amount.toLocaleString()} บาท</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-red-400">
-                    <span>หัก Platform Fee (5%)</span>
-                    <span>-{platformFee.toLocaleString()} บาท</span>
-                  </div>
-                  <div className="flex justify-between font-semibold border-t border-red-200 pt-1 mt-1">
-                    <span>หมอได้รับ</span>
-                    <span>{vetPayout.toLocaleString()} บาท</span>
-                  </div>
-                  <div className="flex justify-between font-semibold text-red-700">
-                    <span>คุณได้รับคืน</span>
-                    <span>0 บาท</span>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="font-semibold text-amber-700">ℹ️ เงินมัดจำจะถูกคืนให้เจ้าของเต็มจำนวน</p>
-                <div className="text-amber-600 space-y-1">
-                  <div className="flex justify-between font-semibold">
-                    <span>เจ้าของได้รับคืน</span>
-                    <span>{ownerRefund.toLocaleString()} บาท</span>
-                  </div>
-                  <div className="flex justify-between text-xs text-amber-500">
-                    <span>Platform Fee</span>
-                    <span>0 บาท (ไม่หัก)</span>
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          <p className="text-sm text-gray-500 text-center">การยกเลิกไม่สามารถย้อนกลับได้</p>
-
+          <p className={`rounded-xl p-4 text-sm ${depositSent ? 'bg-red-50 text-red-700' : 'bg-gray-50 text-gray-600 dark:bg-gray-800 dark:text-gray-300'}`}>{message}</p>
           <div className="grid grid-cols-2 gap-3">
-            <button onClick={onClose} disabled={loading} className="btn-secondary py-2.5">
-              ไม่ยกเลิก
-            </button>
-            <button
-              onClick={handleCancel}
-              disabled={loading}
-              className="bg-red-500 hover:bg-red-600 text-white rounded-xl py-2.5 font-medium text-sm transition-colors disabled:opacity-50"
-            >
-              {loading ? 'กำลังดำเนินการ...' : 'ยืนยันยกเลิก'}
+            <button onClick={onClose} disabled={loading} className="btn-secondary py-2.5">ไม่ยกเลิก</button>
+            <button onClick={handleCancel} disabled={loading}
+              className="bg-red-500 hover:bg-red-600 text-white rounded-xl py-2.5 font-medium text-sm transition-colors disabled:opacity-50">
+              {loading ? 'กำลังยกเลิก...' : 'ยืนยันยกเลิก'}
             </button>
           </div>
         </div>

@@ -49,7 +49,6 @@ export default function VetHistoryPage() {
   const cancelledByVet = bookings.filter(b => b.status === 'cancelled' && b.cancelled_by === 'vet')
 
   const totalGross = completed.reduce((s, b) => s + b.total_fee, 0)
-  const totalPlatformFee = completed.reduce((s, b) => s + (b.platform_fee || 0), 0)
   const totalNetIncome = completed.reduce((s, b) => s + (b.vet_payout || 0), 0)
   const incomeFromCancellations = cancelledByOwner.reduce((s, b) => s + (b.vet_payout || 0), 0)
   const totalPayout = totalNetIncome + incomeFromCancellations
@@ -64,7 +63,7 @@ export default function VetHistoryPage() {
       <h1 className="text-2xl font-bold">ประวัติการรักษาและรายรับ</h1>
 
       {/* สรุปรายรับ */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-3 gap-3">
         <div className="card text-center py-4">
           <PawPrint className="w-6 h-6 text-primary-500 mx-auto mb-2" />
           <p className="text-2xl font-bold text-gray-800">{completed.length}</p>
@@ -73,12 +72,7 @@ export default function VetHistoryPage() {
         <div className="card text-center py-4">
           <TrendingUp className="w-6 h-6 text-blue-500 mx-auto mb-2" />
           <p className="text-2xl font-bold text-gray-800">{totalGross.toLocaleString()} บาท</p>
-          <p className="text-xs text-gray-500 mt-0.5">รายรับรวม (gross)</p>
-        </div>
-        <div className="card text-center py-4">
-          <Wallet className="w-6 h-6 text-red-400 mx-auto mb-2" />
-          <p className="text-2xl font-bold text-gray-800">{totalPlatformFee.toLocaleString()} บาท</p>
-          <p className="text-xs text-gray-500 mt-0.5">Platform Fee 5%</p>
+          <p className="text-xs text-gray-500 mt-0.5">ค่าบริการรวม</p>
         </div>
         <div className="card text-center py-4 bg-primary-50 border border-primary-100">
           <Wallet className="w-6 h-6 text-primary-600 mx-auto mb-2" />
@@ -93,7 +87,7 @@ export default function VetHistoryPage() {
           <span className="text-2xl">💰</span>
           <div>
             <p className="font-semibold">รายรับจากการยกเลิกโดยเจ้าของ</p>
-            <p className="text-amber-600">ได้รับมัดจำ {cancelledByOwner.length} ครั้ง รวม {incomeFromCancellations.toLocaleString()} บาท (หลังหัก 5%)</p>
+            <p className="text-amber-600">ได้รับมัดจำ {cancelledByOwner.length} ครั้ง รวม {incomeFromCancellations.toLocaleString()} บาท</p>
           </div>
         </div>
       )}
@@ -141,7 +135,6 @@ export default function VetHistoryPage() {
                     <div className="text-gray-500">ค่าบริการ {booking.total_fee.toLocaleString()} บาท</div>
                     {isCompleted && (
                       <>
-                        <div className="text-red-400 text-xs">Platform Fee -{(booking.platform_fee || 0).toLocaleString()} บาท</div>
                         <div className="font-bold text-primary-700 text-base mt-0.5">
                           รับสุทธิ {(booking.vet_payout || 0).toLocaleString()} บาท
                         </div>
@@ -149,14 +142,14 @@ export default function VetHistoryPage() {
                     )}
                     {isCancelledByOwner && (
                       <>
-                        <div className="text-xs text-amber-600">เจ้าของยกเลิก — ได้มัดจำ</div>
+                        <div className="text-xs text-amber-600">เจ้าของยกเลิก — มัดจำที่ได้รับ</div>
                         <div className="font-bold text-amber-700 mt-0.5">
                           {(booking.vet_payout || 0).toLocaleString()} บาท
                         </div>
                       </>
                     )}
                     {isCancelledByVet && (
-                      <div className="text-xs text-gray-400 mt-1">คุณยกเลิก — คืนเงินเจ้าของ</div>
+                      <div className="text-xs text-gray-400 mt-1">คุณยกเลิก — ต้องคืนมัดจำที่ได้รับ</div>
                     )}
                   </div>
                 </div>
@@ -176,11 +169,7 @@ export default function VetHistoryPage() {
           </div>
           <div className="flex justify-between text-gray-600">
             <span>ได้จากเจ้าของยกเลิก {cancelledByOwner.length} ครั้ง</span>
-            <span>{cancelledByOwner.reduce((s, b) => s + b.deposit_amount, 0).toLocaleString()} บาท</span>
-          </div>
-          <div className="flex justify-between text-red-400">
-            <span>Platform Fee รวม</span>
-            <span>-{totalPlatformFee.toLocaleString()} บาท</span>
+            <span>{incomeFromCancellations.toLocaleString()} บาท</span>
           </div>
           <div className="flex justify-between font-bold text-primary-700 text-base border-t pt-2 mt-1">
             <span>รายรับสุทธิรวมทั้งหมด</span>

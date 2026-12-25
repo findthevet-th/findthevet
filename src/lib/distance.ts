@@ -41,22 +41,12 @@ function toRad(deg: number) {
 }
 
 // ====================================================
-// Platform Fixed Rates (กำหนดโดย platform ป้องกันการตัดราคา)
+// ค่าเดินทางตามระยะทาง — ใช้แสดงผลเท่านั้น ยอดจริงคำนวณใน DB (hv_travel_fee)
+// ถ้าแก้ตัวเลขต้องแก้ทั้งสองที่
 // ====================================================
-export const PLATFORM_ACUPUNCTURE_FEE = 1800
 export const PLATFORM_BASE_FARE = 50
 export const PLATFORM_RATE_PER_KM = 8
 export const PLATFORM_RATE_LABEL = '50 บาท + 8 บาท/กม. × 2 (ไป-กลับ)'
-export const PLATFORM_FEE_RATE = 0.05 // 5% หักเข้าระบบจากทุก transaction ที่ complete
-
-export function calcPlatformFee(amount: number): number {
-  return Math.round(amount * PLATFORM_FEE_RATE)
-}
-
-export function calcTravelFee(distanceKm: number): number {
-  const roundTrip = distanceKm * 2
-  return Math.round(PLATFORM_BASE_FARE + PLATFORM_RATE_PER_KM * roundTrip)
-}
 
 // ====================================================
 // Geocoding — แปลงที่อยู่ข้อความ → พิกัด lat/lng

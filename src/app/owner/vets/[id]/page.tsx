@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase'
 import { ShieldCheck, ExternalLink, MapPin, Calendar, ArrowLeft, Phone, Clock, MessageCircle, Facebook } from 'lucide-react'
 import ChatButton from '@/components/ChatButton'
 import Link from 'next/link'
+import HomeVisitCard from '@/components/HomeVisitCard'
 import Image from 'next/image'
 
 interface Slot {
@@ -253,11 +254,7 @@ export default function VetDetailPage() {
         </div>
       )}
 
-      {/* coming soon */}
-      <div className="card bg-amber-50 border border-amber-100 text-center py-4">
-        <p className="text-amber-700 font-medium text-sm">🔧 ระบบนัดหมายออนไลน์กำลังจะเปิดเร็วๆ นี้</p>
-        <p className="text-amber-600 text-xs mt-1">ขณะนี้สามารถดูตารางออกตรวจและติดต่อคลินิกโดยตรง</p>
-      </div>
+      <HomeVisitCard vetId={vet.user_id} />
 
       {/* Lightbox */}
       {lightbox && vet?.avatar_url && (

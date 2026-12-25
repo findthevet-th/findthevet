@@ -79,8 +79,18 @@ export async function POST(req: NextRequest) {
       .eq('vet_id', vetId)
       .eq('appointments.owner_id', ownerId)
       .limit(1)
-    const [{ data: s1 }, { data: s2 }] = await Promise.all([shared(userId, targetId), shared(targetId, userId)])
-    allowed = !!(s1?.length || s2?.length)
+    // คำขอนัดตามบ้านที่ยังไม่มี booking (เพิ่งส่ง / หมอไม่รับ) ก็นับว่ารู้จักกัน
+    const requested = (vetId: string, ownerId: string) => admin
+      .from('appointments')
+      .select('id')
+      .eq('preferred_vet_id', vetId)
+      .eq('owner_id', ownerId)
+      .limit(1)
+    const found = await Promise.all([
+      shared(userId, targetId), shared(targetId, userId),
+      requested(userId, targetId), requested(targetId, userId),
+    ])
+    allowed = found.some(r => !!r.data?.length)
   }
   if (!allowed) return NextResponse.json({ ok: false, reason: 'forbidden' }, { status: 403 })
 

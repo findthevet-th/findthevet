@@ -97,15 +97,8 @@ export default function AppointmentChat({
 
   const handleAcceptTime = async (msg: Message) => {
     if (!msg.proposed_datetime) return
-    await Promise.all([
-      supabase.from('appointments').update({ preferred_datetime: msg.proposed_datetime, proposed_datetime: msg.proposed_datetime }).eq('id', appointmentId),
-      supabase.from('appointment_messages').insert({
-        appointment_id: appointmentId,
-        sender_id: currentUserId,
-        content: `✅ ยอมรับเวลาใหม่: ${formatDT(msg.proposed_datetime)}`,
-        type: 'time_accepted',
-      }),
-    ])
+    const { error } = await supabase.rpc('accept_home_visit_time', { p_message_id: msg.id })
+    if (error) { toast.error(error.message); return }
     toast.success('ยืนยันเวลาใหม่แล้ว')
     onTimeAccepted?.(msg.proposed_datetime)
   }
@@ -212,7 +205,7 @@ export default function AppointmentChat({
       )}
 
       {/* Input */}
-      <div className="border-t border-gray-100 p-3 bg-white">
+      <div className="border-t border-gray-100 dark:border-gray-800 p-3">
         {role === 'vet' && !showTimePicker && (
           <button onClick={() => setShowTimePicker(true)}
             className="flex items-center gap-1.5 text-xs text-amber-600 hover:text-amber-800 mb-2">

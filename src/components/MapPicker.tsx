@@ -7,9 +7,10 @@ interface MapPickerProps {
   lng: number
   onMove?: (lat: number, lng: number) => void
   readonly?: boolean
+  zoom?: number
 }
 
-export default function MapPicker({ lat, lng, onMove, readonly = false }: MapPickerProps) {
+export default function MapPicker({ lat, lng, onMove, readonly = false, zoom = 15 }: MapPickerProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<any>(null)
   const markerRef = useRef<any>(null)
@@ -28,7 +29,7 @@ export default function MapPicker({ lat, lng, onMove, readonly = false }: MapPic
         shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
       })
 
-      const map = L.map(containerRef.current!).setView([lat, lng], 15)
+      const map = L.map(containerRef.current!).setView([lat, lng], zoom)
       mapRef.current = map
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -64,7 +65,8 @@ export default function MapPicker({ lat, lng, onMove, readonly = false }: MapPic
   useEffect(() => {
     if (!mapRef.current || !markerRef.current) return
     markerRef.current.setLatLng([lat, lng])
-    mapRef.current.setView([lat, lng], 15)
+    // ไม่ซูมออกถ้าผู้ใช้ซูมเข้าไปใกล้กว่านี้แล้ว
+    mapRef.current.setView([lat, lng], Math.max(mapRef.current.getZoom(), zoom))
   }, [lat, lng])
 
   return (

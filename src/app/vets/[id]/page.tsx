@@ -9,6 +9,7 @@ import Image from 'next/image'
 import { ShieldCheck, ExternalLink, MapPin, Calendar, ArrowLeft, Phone, Clock, Stethoscope, MessageCircle, Facebook } from 'lucide-react'
 import Link from 'next/link'
 import ChatButton from '@/components/ChatButton'
+import HomeVisitCard from '@/components/HomeVisitCard'
 import { useLang } from '@/contexts/LanguageContext'
 import { toProvinceEn } from '@/lib/provinces'
 
@@ -146,7 +147,6 @@ export default function VetDetailPage() {
               ? `${vet.full_name_en}, DVM`
               : vet.title ? `${vet.title}${vet.full_name}` : vet.full_name}
           </h2>
-          {/* สถานะรับงาน — ซ่อนไว้ก่อน (ฟีเจอร์ยังไม่เปิด) */}
         </div>
 
         {vet.additional_education?.length > 0 && (
@@ -159,6 +159,8 @@ export default function VetDetailPage() {
           </div>
         )}
       </div>
+
+      <HomeVisitCard vetId={vet.user_id} />
 
       {/* ใบอนุญาต */}
       {vet.license_number && (
@@ -287,12 +289,6 @@ export default function VetDetailPage() {
           ))}
         </div>
       )}
-
-      {/* coming soon */}
-      <div className="card bg-amber-50 border border-amber-100 text-center py-4">
-        <p className="text-amber-700 font-medium text-sm">{t.vetDetail.comingSoon}</p>
-        <p className="text-amber-600 text-xs mt-1">{t.vetDetail.comingSoonSub}</p>
-      </div>
 
       {/* Lightbox */}
       {lightbox && vet?.avatar_url && (

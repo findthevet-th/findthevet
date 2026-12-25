@@ -1,7 +1,7 @@
 export type Role = 'owner' | 'vet' | 'admin'
 
-export type AppointmentStatus = 'open' | 'accepted' | 'completed' | 'cancelled'
-export type BookingStatus = 'pending_payment' | 'confirmed' | 'awaiting_confirmation' | 'completed' | 'cancelled'
+export type AppointmentStatus = 'open' | 'accepted' | 'declined' | 'completed' | 'cancelled'
+export type BookingStatus = 'pending_payment' | 'deposit_submitted' | 'confirmed' | 'awaiting_confirmation' | 'completed' | 'cancelled'
 
 export interface Profile {
   id: string
@@ -52,6 +52,11 @@ export interface Appointment {
   location_lng: number
   location_address: string
   status: AppointmentStatus
+  preferred_vet_id: string | null
+  quoted_fee: number | null
+  quoted_travel_fee: number | null
+  quoted_distance_km: number | null
+  decline_reason: string | null
   created_at: string
   profiles?: Profile
   pets?: Pet
@@ -69,6 +74,8 @@ export interface Booking {
   deposit_amount: number
   deposit_paid: boolean
   deposit_paid_at: string | null
+  deposit_slip_path: string | null
+  deposit_reject_reason: string | null
   status: BookingStatus
   cancelled_by: 'owner' | 'vet' | null
   cancelled_at: string | null

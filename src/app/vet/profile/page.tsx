@@ -4,18 +4,16 @@ import LoadingScreen from '@/components/LoadingScreen'
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase'
-import { geocodeAddress, PLATFORM_ACUPUNCTURE_FEE, PLATFORM_RATE_LABEL } from '@/lib/distance'
 import toast from 'react-hot-toast'
-import { MapPin, Save, Info, Search, Send, ShieldCheck, ShieldX, Lock, Calendar, ExternalLink, X, Check, Phone, MessageCircle, Facebook, Briefcase, Zap, Eye, EyeOff } from 'lucide-react'
-import dynamic from 'next/dynamic'
+import { Save, Info, Send, ShieldCheck, ShieldX, Lock, Calendar, ExternalLink, X, Check, Phone, MessageCircle, Facebook, Briefcase, Zap, Eye, EyeOff, Home, ChevronRight } from 'lucide-react'
 import PhotoUpload from '@/components/PhotoUpload'
+import LocationField from '@/components/LocationField'
 import AccountDeletionSection from '@/components/AccountDeletionSection'
 import { sendTelegramTest } from '@/lib/telegram'
 import { JOB_TYPES } from '@/lib/partTime'
 import { PROVINCE_EN } from '@/lib/provinces'
-
-const MapPicker = dynamic(() => import('@/components/MapPicker'), { ssr: false })
 
 const UNIVERSITIES = [
   'จุฬาลงกรณ์มหาวิทยาลัย',
@@ -81,7 +79,6 @@ export default function VetProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [geocoding, setGeocoding] = useState(false)
   const markSaved = () => { setSaved(true); setTimeout(() => setSaved(false), 2000) }
   const [userId, setUserId] = useState<string>('')
 
@@ -253,19 +250,6 @@ export default function VetProfilePage() {
     toast.success('ลบแล้ว')
   }
 
-  const handleGeocode = async () => {
-    if (!locationName.trim()) { toast.error('กรุณาพิมพ์ที่อยู่ก่อน'); return }
-    setGeocoding(true)
-    const result = await geocodeAddress(locationName)
-    if (result) {
-      setLocationLat(result.lat); setLocationLng(result.lng)
-      toast.success('พบพิกัดแล้ว ✓')
-    } else {
-      toast.error('หาพิกัดไม่พบ ลองพิมพ์ที่อยู่ให้ละเอียดขึ้น')
-    }
-    setGeocoding(false)
-  }
-
   const handleToggleAvailable = async () => {
     const newVal = !isAvailable
     setIsAvailable(newVal)
@@ -322,7 +306,7 @@ export default function VetProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!/^\d{2}-\d{4,5}\/\d{4}$/.test(licenseNumber.trim())) { toast.error('รูปแบบเลขใบอนุญาตไม่ถูกต้อง (เช่น 01-1234/2567 หรือ 01-12345/2567)'); return }
-    if (!locationLat || !locationLng) { toast.error('กรุณากดปุ่ม "ค้นหาพิกัด" ก่อนบันทึก'); return }
+    if (!locationLat || !locationLng) { toast.error('กรุณาปักหมุดที่ตั้งบนแผนที่ก่อนบันทึก'); return }
     if (!licenseDocUrl && !licenseFile) { toast.error('กรุณาแนบรูปใบประกอบวิชาชีพหรือบัตรประจำตัวสัตวแพทย์'); return }
     setSaving(true)
     const { data: { user } } = await supabase.auth.getUser()
@@ -360,7 +344,6 @@ export default function VetProfilePage() {
         user_id: user.id, title: title || null, full_name_en: fullNameEn.trim() || null, bio, license_number: licenseNumber,
         university: university || null, graduation_year: graduationYear || null,
         additional_education: additionalEdu,
-        acupuncture_fee: PLATFORM_ACUPUNCTURE_FEE, travel_rate: 8,
         location_name: locationName, location_lat: locationLat, location_lng: locationLng,
         is_available: isAvailable, is_hidden: isHidden,
         show_phone: showPhone, show_line: showLine, show_facebook: showFacebook, allow_chat: allowChat,
@@ -501,6 +484,15 @@ export default function VetProfilePage() {
           </button>
         </div>
       </div>
+
+      {/* รับฝังเข็มตามบ้าน — ราคา บัญชี และ certificate อยู่หน้าแยก */}
+      <Link href="/vet/home-visit" className="card mb-4 flex items-center justify-between gap-3 hover:shadow-md transition-shadow">
+        <div>
+          <p className="font-semibold text-sm flex items-center gap-1.5"><Home className="w-4 h-4 text-primary-500" /> รับฝังเข็มตามบ้าน</p>
+          <p className="text-xs text-gray-400 mt-0.5">ตั้งราคา บัญชีรับเงิน ใบ certificate และเปิด-ปิดรับงาน</p>
+        </div>
+        <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+      </Link>
 
       {/* รับงานพาร์ทไทม์ — เห็นเฉพาะหมอด้วยกัน */}
       <div id="parttime" className="card mb-4 scroll-mt-20 space-y-4">
@@ -815,28 +807,11 @@ export default function VetProfilePage() {
         {/* ที่ตั้ง */}
         <div className="card">
           <h2 className="font-semibold text-gray-800 mb-3">ที่ตั้งของคุณ</h2>
-          <label className="label flex items-center gap-1"><MapPin className="w-4 h-4" /> ที่อยู่ปัจจุบัน</label>
-          <div className="flex gap-2">
-            <input type="text" value={locationName}
-              onChange={e => { setLocationName(e.target.value); setLocationLat(null); setLocationLng(null) }}
-              className="input flex-1" placeholder="เช่น สยาม กรุงเทพ หรือ ลาดพร้าว 71" required />
-            <button type="button" onClick={handleGeocode} disabled={geocoding}
-              className="btn-secondary flex items-center gap-1 shrink-0">
-              <Search className="w-4 h-4" />
-              {geocoding ? '...' : 'ค้นหา'}
-            </button>
-          </div>
-          {locationLat && locationLng ? (
-            <>
-              <p className="text-xs text-primary-600 mt-1">✓ พบพิกัดแล้ว — ลากหมุดเพื่อปรับตำแหน่งให้ตรง</p>
-              <div className="mt-2 rounded-xl overflow-hidden border border-gray-200">
-                <MapPicker lat={locationLat} lng={locationLng}
-                  onMove={(lat, lng) => { setLocationLat(lat); setLocationLng(lng) }} />
-              </div>
-            </>
-          ) : (
-            <p className="text-xs text-gray-400 mt-1">พิมพ์ที่อยู่แล้วกด "ค้นหา" เพื่อระบุพิกัด</p>
-          )}
+          <LocationField id="vet-location" label="ที่อยู่ปัจจุบัน" placeholder="เช่น สยาม กรุงเทพ หรือ ลาดพร้าว 71"
+            address={locationName} onAddress={setLocationName}
+            pos={locationLat && locationLng ? { lat: locationLat, lng: locationLng } : null}
+            onPos={p => { setLocationLat(p?.lat ?? null); setLocationLng(p?.lng ?? null) }}
+            pinnedHint="ลากหมุดเพื่อปรับตำแหน่งให้ตรง" />
         </div>
 
         {/* Telegram */}
