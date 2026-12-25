@@ -11,6 +11,7 @@ import { AppointmentBadge, BookingBadge } from '@/components/StatusBadge'
 import { createClient } from '@/lib/supabase'
 import { relayTelegram } from '@/lib/telegram'
 import { baht, formatVisitDate } from '@/lib/homeVisit'
+import { HOME_VISIT_OPEN } from '@/lib/features'
 import type { Appointment, Booking } from '@/lib/types'
 
 type Visit = Appointment & { vet: { full_name: string } | null; booking: Booking | null }
@@ -60,9 +61,9 @@ export default function OwnerDashboard() {
       <div className="flex items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold">นัดหมายของฉัน</h1>
-          <p className="text-gray-500 text-sm mt-0.5">นัดหมอฝังเข็มมารักษาที่บ้าน</p>
+          <p className="text-gray-500 text-sm mt-0.5">{HOME_VISIT_OPEN ? 'นัดหมอฝังเข็มมารักษาที่บ้าน' : 'ปิดรับนัดใหม่ชั่วคราว'}</p>
         </div>
-        <Link href="/owner/request/new" className="btn-primary inline-flex items-center gap-2 shrink-0"><Plus className="w-4 h-4" /> นัดใหม่</Link>
+        {HOME_VISIT_OPEN && <Link href="/owner/request/new" className="btn-primary inline-flex items-center gap-2 shrink-0"><Plus className="w-4 h-4" /> นัดใหม่</Link>}
       </div>
 
       {failed ? <div className="card text-center text-red-500">โหลดข้อมูลไม่สำเร็จ กรุณาโหลดหน้าใหม่</div>
@@ -70,7 +71,7 @@ export default function OwnerDashboard() {
           <div className="card text-center py-16">
             <PawPrint className="w-12 h-12 text-gray-300 mx-auto mb-3" />
             <p className="text-gray-500 font-medium">ยังไม่มีนัดหมาย</p>
-            <p className="text-gray-400 text-sm mt-1">เลือกหมอ ดูราคา แล้วส่งคำขอนัดได้เลย</p>
+            {HOME_VISIT_OPEN && <p className="text-gray-400 text-sm mt-1">เลือกหมอ ดูราคา แล้วส่งคำขอนัดได้เลย</p>}
           </div>
         ) : (
           <div className="space-y-4">

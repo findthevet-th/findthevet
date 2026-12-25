@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase'
 import { useLang } from '@/contexts/LanguageContext'
 import { PLATFORM_BASE_FARE, PLATFORM_RATE_PER_KM } from '@/lib/distance'
 import type { HomeVisitVet } from '@/lib/homeVisit'
+import { HOME_VISIT_OPEN } from '@/lib/features'
 
 /** การ์ด "รับฝังเข็มตามบ้าน" บนโปรไฟล์หมอ — ไม่แสดงอะไรเลยถ้าหมอไม่ได้เปิดรับงาน */
 export default function HomeVisitCard({ vetId }: { vetId: string }) {
@@ -16,6 +17,7 @@ export default function HomeVisitCard({ vetId }: { vetId: string }) {
   const [me, setMe] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!HOME_VISIT_OPEN) return
     const load = async () => {
       const [{ data }, { data: { user } }] = await Promise.all([supabase.rpc('get_home_visit_vets'), supabase.auth.getUser()])
       setInfo(((data as HomeVisitVet[]) || []).find(v => v.vet_id === vetId) ?? null)

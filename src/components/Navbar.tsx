@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTheme } from 'next-themes'
+import { HOME_VISIT_OPEN } from '@/lib/features'
 import { createClient } from '@/lib/supabase'
 import { useLang } from '@/contexts/LanguageContext'
 import { LogOut, User, Stethoscope, Sun, Moon, Building2, Hospital, ShieldCheck, PawPrint, ArrowLeftRight, ClipboardList, House, Search, CalendarCheck } from 'lucide-react'
@@ -97,7 +98,7 @@ export default function Navbar({ profile, fullNameEn, pendingCount = 0 }: Navbar
                 <>
                   <NavLink href="/vets" icon={<Stethoscope className="w-5 h-5" />} label={t.nav.findVet} />
                   <NavLink href="/clinics" icon={<Hospital className="w-5 h-5" />} label={t.nav.clinics} />
-                  <NavLink href="/owner/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />
+                  {HOME_VISIT_OPEN && <NavLink href="/owner/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />}
                   <NavLink href="/owner/pets" icon={<PawPrint className="w-5 h-5" />} label={t.nav.myPets} />
                   <NavLink href="/owner/settings" icon={<User className="w-5 h-5" />} label={t.nav.profile} />
                 </>
@@ -106,7 +107,7 @@ export default function Navbar({ profile, fullNameEn, pendingCount = 0 }: Navbar
                   <NavLink href="/vets" icon={<Stethoscope className="w-5 h-5" />} label={t.nav.findVet} />
                   <NavLink href="/clinics" icon={<Hospital className="w-5 h-5" />} label={t.nav.clinics} />
                   <NavLink href="/clinic/manage" icon={<House className="w-5 h-5" />} label={t.nav.myClinics} />
-                  <NavLink href="/vet/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />
+                  {HOME_VISIT_OPEN && <NavLink href="/vet/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />}
                   <NavLink href="/vet/opd" icon={<ClipboardList className="w-5 h-5" />} label="OPD" />
                   <NavLink href="/vet/profile" icon={<User className="w-5 h-5" />} label={t.nav.profile} />
                 </>
@@ -129,7 +130,7 @@ export default function Navbar({ profile, fullNameEn, pendingCount = 0 }: Navbar
             <>
               <NavLink href="/vets" icon={<Stethoscope className="w-5 h-5" />} label={t.nav.findVet} />
               <NavLink href="/clinics" icon={<Hospital className="w-5 h-5" />} label={t.nav.clinics} />
-              <NavLink href="/owner/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />
+              {HOME_VISIT_OPEN && <NavLink href="/owner/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />}
                   <NavLink href="/owner/pets" icon={<PawPrint className="w-5 h-5" />} label={t.nav.myPets} />
               <NavLink href="/owner/settings" icon={<User className="w-5 h-5" />} label={t.nav.profile} />
             </>
@@ -178,7 +179,7 @@ export default function Navbar({ profile, fullNameEn, pendingCount = 0 }: Navbar
           <>
             <MobileTab href="/vets" icon={<Stethoscope className="w-5 h-5" />} label={t.nav.findVet} />
             <MobileTab href="/clinics" icon={<Hospital className="w-5 h-5" />} label={t.nav.clinics} />
-            <MobileTab href="/owner/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />
+            {HOME_VISIT_OPEN && <MobileTab href="/owner/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />}
             <MobileTab href="/owner/pets" icon={<PawPrint className="w-5 h-5" />} label={t.nav.myPets} />
             <MobileTab href="/owner/settings" icon={<User className="w-5 h-5" />} label={t.nav.profile} />
             <button onClick={toggleOwnerMode} className="flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-primary-600 dark:text-primary-400 text-[10px] font-medium">
@@ -189,7 +190,7 @@ export default function Navbar({ profile, fullNameEn, pendingCount = 0 }: Navbar
         ) : (
           <>
             <MobileTab href="/home" icon={<Search className="w-5 h-5" />} label="ค้นหา" />
-            <MobileTab href="/vet/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />
+            {HOME_VISIT_OPEN && <MobileTab href="/vet/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />}
             <MobileTab href="/vet/opd" icon={<ClipboardList className="w-5 h-5" />} label="OPD" />
             <MobileTab href="/clinic/manage" icon={<House className="w-5 h-5" />} label={t.nav.myClinics} />
             <MobileTab href="/vet/profile" icon={<User className="w-5 h-5" />} label={t.nav.profile} />
@@ -203,7 +204,7 @@ export default function Navbar({ profile, fullNameEn, pendingCount = 0 }: Navbar
           <>
             <MobileTab href="/vets" icon={<Stethoscope className="w-5 h-5" />} label={t.nav.findVet} />
             <MobileTab href="/clinics" icon={<Hospital className="w-5 h-5" />} label={t.nav.clinics} />
-            <MobileTab href="/owner/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />
+            {HOME_VISIT_OPEN && <MobileTab href="/owner/dashboard" icon={<CalendarCheck className="w-5 h-5" />} label={t.nav.dashboard} />}
             <MobileTab href="/owner/pets" icon={<PawPrint className="w-5 h-5" />} label={t.nav.myPets} />
             <MobileTab href="/owner/settings" icon={<User className="w-5 h-5" />} label={t.nav.profile} />
           </>

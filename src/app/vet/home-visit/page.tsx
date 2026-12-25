@@ -6,9 +6,11 @@ import toast from 'react-hot-toast'
 import { ArrowLeft, Award, Car, Check, Clock, Home, Landmark, Upload, X } from 'lucide-react'
 import LoadingScreen from '@/components/LoadingScreen'
 import PrivateDocLink from '@/components/PrivateDocLink'
+import HomeVisitClosed from '@/components/HomeVisitClosed'
 import { createClient } from '@/lib/supabase'
 import { notifyAdmin } from '@/lib/telegram'
 import { PLATFORM_RATE_LABEL } from '@/lib/distance'
+import { HOME_VISIT_OPEN } from '@/lib/features'
 import {
   MIN_FIXED_TRAVEL_FEE, MIN_HOME_VISIT_FEE, THAI_BANKS, escapeHtml, uploadPrivateDoc,
   type DocStatus, type HomeVisitSettings,
@@ -37,6 +39,10 @@ function FilePick({ file, onPick, label }: { file: File | null; onPick: (f: File
 }
 
 export default function VetHomeVisitPage() {
+  return HOME_VISIT_OPEN ? <HomeVisitSettingsPage /> : <HomeVisitClosed />
+}
+
+function HomeVisitSettingsPage() {
   const supabase = createClient()
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)

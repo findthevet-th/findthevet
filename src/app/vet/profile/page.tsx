@@ -12,6 +12,7 @@ import PhotoUpload from '@/components/PhotoUpload'
 import LocationField from '@/components/LocationField'
 import PrivateDocLink from '@/components/PrivateDocLink'
 import { uploadPrivateDoc } from '@/lib/homeVisit'
+import { HOME_VISIT_OPEN } from '@/lib/features'
 import AccountDeletionSection from '@/components/AccountDeletionSection'
 import { sendTelegramTest } from '@/lib/telegram'
 import { JOB_TYPES } from '@/lib/partTime'
@@ -482,13 +483,13 @@ export default function VetProfilePage() {
       </div>
 
       {/* รับฝังเข็มตามบ้าน — ราคา บัญชี และ certificate อยู่หน้าแยก */}
-      <Link href="/vet/home-visit" className="card mb-4 flex items-center justify-between gap-3 hover:shadow-md transition-shadow">
+      {HOME_VISIT_OPEN && <Link href="/vet/home-visit" className="card mb-4 flex items-center justify-between gap-3 hover:shadow-md transition-shadow">
         <div>
           <p className="font-semibold text-sm flex items-center gap-1.5"><Home className="w-4 h-4 text-primary-500" /> รับฝังเข็มตามบ้าน</p>
           <p className="text-xs text-gray-400 mt-0.5">ตั้งราคา บัญชีรับเงิน ใบ certificate และเปิด-ปิดรับงาน</p>
         </div>
         <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
-      </Link>
+      </Link>}
 
       {/* รับงานพาร์ทไทม์ — เห็นเฉพาะหมอด้วยกัน */}
       <div id="parttime" className="card mb-4 scroll-mt-20 space-y-4">

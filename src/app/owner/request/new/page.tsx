@@ -7,8 +7,10 @@ import toast from 'react-hot-toast'
 import { ArrowLeft, Check, Loader2, PawPrint, Plus, Stethoscope } from 'lucide-react'
 import LoadingScreen from '@/components/LoadingScreen'
 import LocationField from '@/components/LocationField'
+import HomeVisitClosed from '@/components/HomeVisitClosed'
 import { createClient } from '@/lib/supabase'
 import { relayTelegram } from '@/lib/telegram'
+import { HOME_VISIT_OPEN } from '@/lib/features'
 import { baht, formatVisitDate, minVisitDatetime, type HomeVisitVet } from '@/lib/homeVisit'
 
 const SPECIES = ['สุนัข', 'แมว', 'กระต่าย', 'นก', 'อื่นๆ']
@@ -25,6 +27,7 @@ function ageText(birthdate: string | null): string {
 }
 
 export default function NewRequestPage() {
+  if (!HOME_VISIT_OPEN) return <HomeVisitClosed />
   return <Suspense fallback={<LoadingScreen />}><NewRequestForm /></Suspense>
 }
 

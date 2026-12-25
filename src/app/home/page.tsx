@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Sparkles, Activity, Stethoscope, Building2, Home } from 'lucide-react'
+import { HOME_VISIT_OPEN } from '@/lib/features'
 
 export default function HomePage() {
   return (
@@ -39,10 +40,10 @@ export default function HomePage() {
         </Link>
       </div>
 
-      <Link href="/owner/request/new"
+      {HOME_VISIT_OPEN && <Link href="/owner/request/new"
         className="flex items-center justify-center gap-2 w-full max-w-md mt-4 border-2 border-primary-200 dark:border-primary-700 text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-gray-800 rounded-2xl px-6 py-4 font-semibold transition-colors">
         <Home className="w-5 h-5" /> นัดหมอฝังเข็มมาที่บ้าน
-      </Link>
+      </Link>}
 
       <div className="flex gap-6 mt-6 text-sm">
         <Link href="/vets?s=all" className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400 hover:text-primary-600">

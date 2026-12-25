@@ -10,6 +10,7 @@ import PrivateDocLink from '@/components/PrivateDocLink'
 import { BookingBadge } from '@/components/StatusBadge'
 import { createClient } from '@/lib/supabase'
 import { relayTelegram } from '@/lib/telegram'
+import { HOME_VISIT_OPEN } from '@/lib/features'
 import { baht, formatVisitDate, type HomeVisitSettings } from '@/lib/homeVisit'
 import type { Appointment, Booking } from '@/lib/types'
 
@@ -105,17 +106,17 @@ export default function VetDashboard() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold">คำขอนัดฝังเข็มตามบ้าน</h1>
-          <p className={`text-sm mt-0.5 ${accepting ? 'text-green-600' : 'text-gray-500'}`}>{accepting ? 'เปิดรับงานอยู่' : 'ปิดรับงานอยู่'}</p>
+          <p className={`text-sm mt-0.5 ${HOME_VISIT_OPEN && accepting ? 'text-green-600' : 'text-gray-500'}`}>{!HOME_VISIT_OPEN ? 'ปิดรับนัดใหม่ชั่วคราว' : accepting ? 'เปิดรับงานอยู่' : 'ปิดรับงานอยู่'}</p>
         </div>
         <div className="flex gap-2">
           <Link href="/vet/history" className="btn-secondary text-sm">ประวัติงาน</Link>
-          <Link href="/vet/home-visit" className="btn-secondary text-sm inline-flex items-center gap-1.5"><Settings className="w-4 h-4" /> ราคาและการรับงาน</Link>
+          {HOME_VISIT_OPEN && <Link href="/vet/home-visit" className="btn-secondary text-sm inline-flex items-center gap-1.5"><Settings className="w-4 h-4" /> ราคาและการรับงาน</Link>}
         </div>
       </div>
 
       {failed && <div className="card text-center text-red-500">โหลดข้อมูลไม่สำเร็จ กรุณาโหลดหน้าใหม่</div>}
 
-      {!ready && !failed && (
+      {HOME_VISIT_OPEN && !ready && !failed && (
         <div className="card bg-amber-50 border-amber-100 dark:bg-amber-900/20 dark:border-amber-800">
           <p className="font-semibold text-amber-800 dark:text-amber-300">เริ่มรับงานฝังเข็มตามบ้าน</p>
           <p className="text-sm text-amber-700 dark:text-amber-400 mt-1">ตั้งราคา แล้วส่งหน้าสมุดบัญชีกับใบ certificate ฝังเข็มให้แอดมินอนุมัติ จากนั้นเปิดรับงานได้เลย</p>
