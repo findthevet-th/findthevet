@@ -9,8 +9,8 @@ import CancelModal from '@/components/CancelModal'
 import PrivateDocLink from '@/components/PrivateDocLink'
 import { BookingBadge } from '@/components/StatusBadge'
 import { createClient } from '@/lib/supabase'
-import { notifyUser } from '@/lib/telegram'
-import { baht, escapeHtml, formatVisitDate, type HomeVisitSettings } from '@/lib/homeVisit'
+import { relayTelegram } from '@/lib/telegram'
+import { baht, formatVisitDate, type HomeVisitSettings } from '@/lib/homeVisit'
 import type { Appointment, Booking } from '@/lib/types'
 
 type Request = Appointment & { owner: { full_name: string } | null }
@@ -49,30 +49,27 @@ export default function VetDashboard() {
 
   useEffect(() => { load() }, [])
 
-  const act = async (key: string, name: string, args: Record<string, unknown>, done: string, ownerId: string, message: string) => {
+  // ข้อความแจ้งเตือนสร้างใน DB (hv_notify) — ที่นี่แค่สั่งส่งต่อทาง Telegram
+  const act = async (key: string, name: string, args: Record<string, unknown>, done: string, ownerId: string) => {
     setBusy(key)
     const { error } = await supabase.rpc(name, args)
     if (error) toast.error(error.message)
-    else { toast.success(done); notifyUser(ownerId, message) }
+    else { toast.success(done); relayTelegram(ownerId) }
     await load()
     setBusy(null)
   }
 
   const respond = (r: Request, accept: boolean) => {
-    const pet = escapeHtml(r.pet_name)
     if (accept) {
-      act(r.id, 'respond_home_visit', { p_appointment_id: r.id, p_accept: true }, 'รับงานแล้ว รอเจ้าของโอนมัดจำ', r.owner_id,
-        `🐾 <b>FindTheVet — หมอรับงานแล้ว</b>\n\nหมอรับคำขอของ <b>${pet}</b> แล้ว\nเข้าเว็บเพื่อโอนมัดจำและยืนยันนัด`)
+      act(r.id, 'respond_home_visit', { p_appointment_id: r.id, p_accept: true }, 'รับงานแล้ว รอเจ้าของโอนมัดจำ', r.owner_id)
       return
     }
     const reason = window.prompt('แจ้งเหตุผลให้เจ้าของ (ไม่บังคับ)', '')
     if (reason === null) return
-    act(r.id, 'respond_home_visit', { p_appointment_id: r.id, p_accept: false, p_reason: reason }, 'แจ้งเจ้าของแล้ว', r.owner_id,
-      `<b>FindTheVet — หมอไม่สะดวกรับงานนี้</b>\n\nคำขอของ <b>${pet}</b>${reason.trim() ? `\nเหตุผล: ${escapeHtml(reason.trim())}` : ''}\nลองเลือกหมอท่านอื่นได้เลย`)
+    act(r.id, 'respond_home_visit', { p_appointment_id: r.id, p_accept: false, p_reason: reason }, 'แจ้งเจ้าของแล้ว', r.owner_id)
   }
 
   const confirmDeposit = (j: Job, received: boolean) => {
-    const pet = escapeHtml(j.appointments.pet_name)
     let reason: string | null = null
     if (received) {
       if (!window.confirm(`ยืนยันว่าเงิน ${baht(j.deposit_amount)} เข้าบัญชีคุณแล้ว?`)) return
@@ -81,15 +78,12 @@ export default function VetDashboard() {
       if (!reason?.trim()) return
     }
     act(j.id, 'confirm_home_visit_deposit', { p_booking_id: j.id, p_received: received, p_reason: reason },
-      received ? 'ยืนยันนัดแล้ว' : 'แจ้งเจ้าของแล้ว', j.appointments.owner_id,
-      received ? `✅ <b>FindTheVet — ยืนยันนัดแล้ว</b>\n\nหมอได้รับมัดจำของ <b>${pet}</b> แล้ว`
-        : `⚠️ <b>FindTheVet — หมอยังไม่ได้รับมัดจำ</b>\n\n<b>${pet}</b>: ${escapeHtml(reason || '')}\nเข้าเว็บเพื่อตรวจสอบและส่งสลิปใหม่`)
+      received ? 'ยืนยันนัดแล้ว' : 'แจ้งเจ้าของแล้ว', j.appointments.owner_id)
   }
 
   const finish = (j: Job) => {
     if (!window.confirm('ยืนยันว่ารักษาเสร็จแล้ว?')) return
-    act(j.id, 'finish_home_visit', { p_booking_id: j.id }, 'รอเจ้าของยืนยัน', j.appointments.owner_id,
-      `✅ <b>FindTheVet — รักษาเสร็จแล้ว</b>\n\nหมอรักษา <b>${escapeHtml(j.appointments.pet_name)}</b> เสร็จแล้ว\nเข้าเว็บเพื่อยืนยันและชำระส่วนที่เหลือ`)
+    act(j.id, 'finish_home_visit', { p_booking_id: j.id }, 'รอเจ้าของยืนยัน', j.appointments.owner_id)
   }
 
   if (loading) return <LoadingScreen />

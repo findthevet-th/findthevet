@@ -9,8 +9,8 @@ import CancelModal from '@/components/CancelModal'
 import DepositModal from '@/components/DepositModal'
 import { AppointmentBadge, BookingBadge } from '@/components/StatusBadge'
 import { createClient } from '@/lib/supabase'
-import { notifyUser } from '@/lib/telegram'
-import { baht, escapeHtml, formatVisitDate } from '@/lib/homeVisit'
+import { relayTelegram } from '@/lib/telegram'
+import { baht, formatVisitDate } from '@/lib/homeVisit'
 import type { Appointment, Booking } from '@/lib/types'
 
 type Visit = Appointment & { vet: { full_name: string } | null; booking: Booking | null }
@@ -48,7 +48,7 @@ export default function OwnerDashboard() {
     if (!window.confirm(`ยกเลิกคำขอนัดของ ${v.pet_name}?`)) return
     const { error } = await supabase.rpc('cancel_home_visit', { p_appointment_id: v.id })
     if (error) { toast.error(error.message); return }
-    if (v.preferred_vet_id) notifyUser(v.preferred_vet_id, `<b>FindTheVet — เจ้าของยกเลิกคำขอ</b>\n\nคำขอของ <b>${escapeHtml(v.pet_name)}</b> ถูกยกเลิกแล้ว`)
+    if (v.preferred_vet_id) relayTelegram(v.preferred_vet_id)
     toast.success('ยกเลิกคำขอแล้ว')
     load()
   }

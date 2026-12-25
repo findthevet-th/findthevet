@@ -193,12 +193,7 @@ export default function OPDDetailPage() {
     })
     if (error) { toast.error('ส่งคำขอไม่สำเร็จ'); setSendingLink(false); return }
 
-    await supabase.from('notifications').insert({
-      user_id: owner.id,
-      title: 'สัตวแพทย์ขอเชื่อมสัตว์เลี้ยงกับคุณ',
-      body: `สัตวแพทย์ส่งคำขอเชื่อมสัตว์เลี้ยง "${record.pets.name}" กับบัญชีของคุณ กรุณายืนยันในหน้าสัตว์เลี้ยง`,
-      link: '/owner/pets',
-    })
+    // แจ้งเตือนเจ้าของสร้างโดย trigger pet_link_request_notify
 
     setSendingLink(false)
     setLinkSent(true)

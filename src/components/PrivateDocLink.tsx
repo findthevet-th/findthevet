@@ -6,12 +6,16 @@ import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase'
 import { PRIVATE_BUCKET } from '@/lib/homeVisit'
 
+// เอกสารเก่าก่อน 25 ธ.ค. 2026 เก็บเป็น URL เต็มใน bucket สาธารณะ จนกว่าแอดมินจะกดย้าย
+const LEGACY_PREFIX = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/`
+
 /** เปิดเอกสารใน bucket ส่วนตัวด้วยลิงก์ชั่วคราว 2 นาที */
 export default function PrivateDocLink({ path, label }: { path: string; label: string }) {
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
 
   const open = async () => {
+    if (path.startsWith(LEGACY_PREFIX)) { window.open(path, '_blank', 'noopener'); return }
     // เปิดแท็บก่อน await — Safari บล็อก window.open ที่ไม่ได้เกิดจากการกดโดยตรง
     const tab = window.open('', '_blank')
     setLoading(true)

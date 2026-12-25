@@ -5,6 +5,7 @@ import LoadingScreen from '@/components/LoadingScreen'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import PrivateDocLink from '@/components/PrivateDocLink'
 import { ArrowLeft, CheckCircle, XCircle, ExternalLink, MapPin, Phone, Clock, Building2, Globe, Save, PlayCircle, Check } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { notifyAdmin, notifyUser } from '@/lib/telegram'
@@ -231,14 +232,7 @@ export default function AdminClinicDetailPage() {
       {clinic.license_doc_url && (
         <div className="card">
           <p className="text-sm font-semibold mb-2">ใบอนุญาตดำเนินการสถานพยาบาลสัตว์</p>
-          {clinic.license_doc_url.match(/\.(jpg|jpeg|png|webp)$/i)
-            ? <img src={clinic.license_doc_url} alt="ใบอนุญาต"
-                className="w-full max-h-80 object-contain rounded-xl border border-gray-200 bg-gray-50" />
-            : <a href={clinic.license_doc_url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-sm text-blue-500 hover:underline font-medium">
-                <ExternalLink className="w-4 h-4" /> เปิดดูเอกสาร
-              </a>
-          }
+          <PrivateDocLink path={clinic.license_doc_url} label="เปิดดูเอกสาร" />
         </div>
       )}
 

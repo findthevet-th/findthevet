@@ -10,6 +10,8 @@ import toast from 'react-hot-toast'
 import { Save, Info, Send, ShieldCheck, ShieldX, Lock, Calendar, ExternalLink, X, Check, Phone, MessageCircle, Facebook, Briefcase, Zap, Eye, EyeOff, Home, ChevronRight } from 'lucide-react'
 import PhotoUpload from '@/components/PhotoUpload'
 import LocationField from '@/components/LocationField'
+import PrivateDocLink from '@/components/PrivateDocLink'
+import { uploadPrivateDoc } from '@/lib/homeVisit'
 import AccountDeletionSection from '@/components/AccountDeletionSection'
 import { sendTelegramTest } from '@/lib/telegram'
 import { JOB_TYPES } from '@/lib/partTime'
@@ -318,14 +320,8 @@ export default function VetProfilePage() {
     // upload license doc ถ้ามีไฟล์ใหม่
     let finalDocUrl = licenseDocUrl
     if (licenseFile) {
-      const { compressImage } = await import('@/lib/compressImage')
-      const compressed = await compressImage(licenseFile, { maxWidthPx: 1600, qualityJpeg: 0.8, maxSizeKB: 500 })
-      const isImg = compressed.type.startsWith('image/')
-      const path = `vet-licenses/${user.id}-${Date.now()}.${isImg ? 'jpg' : licenseFile.name.split('.').pop()}`
-      const { error: uploadErr } = await supabase.storage.from('clinic-docs').upload(path, compressed)
-      if (uploadErr) { toast.error('อัปโหลดไฟล์ไม่สำเร็จ'); setSaving(false); return }
-      const { data: urlData } = supabase.storage.from('clinic-docs').getPublicUrl(path)
-      finalDocUrl = urlData.publicUrl
+      try { finalDocUrl = await uploadPrivateDoc(supabase, user.id, 'license', licenseFile) }
+      catch (e: any) { toast.error(e?.message || 'อัปโหลดไฟล์ไม่สำเร็จ'); setSaving(false); return }
       setLicenseDocUrl(finalDocUrl)
     }
 
@@ -347,7 +343,7 @@ export default function VetProfilePage() {
         location_name: locationName, location_lat: locationLat, location_lng: locationLng,
         is_available: isAvailable, is_hidden: isHidden,
         show_phone: showPhone, show_line: showLine, show_facebook: showFacebook, allow_chat: allowChat,
-        license_doc_url: finalDocUrl,
+        ...(licenseFile ? { license_doc_url: finalDocUrl } : {}),
         ...(wasRejected ? { status: 'pending', reject_reason: null } : {}),
       }, { onConflict: 'user_id' }),
       supabase.from('profiles').update({
@@ -729,10 +725,7 @@ export default function VetProfilePage() {
           <h2 className="font-semibold text-gray-800">เอกสารยืนยันตัวตน <span className="text-red-500">*</span></h2>
           <p className="text-xs text-gray-500">อัปโหลดรูปใบประกอบวิชาชีพ หรือบัตรประจำตัวสัตวแพทย์</p>
           {licenseDocUrl && (
-            <a href={licenseDocUrl} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm text-blue-500 hover:underline">
-              ดูเอกสารที่อัปโหลดแล้ว →
-            </a>
+            <PrivateDocLink path={licenseDocUrl} label="ดูเอกสารที่อัปโหลดแล้ว" />
           )}
           <input type="file" accept="image/*,.pdf"
             disabled={vetStatus === 'reviewing'}

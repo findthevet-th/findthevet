@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase'
+import PrivateDocLink from '@/components/PrivateDocLink'
 import { Check, X, ChevronDown, ChevronUp, Building2 } from 'lucide-react'
 import Image from 'next/image'
 import toast from 'react-hot-toast'
@@ -104,10 +105,7 @@ export default function ClinicOwnershipRequestList() {
                     {req.proof_url ? (
                       <div>
                         <p className="text-xs text-gray-400 mb-2">หลักฐาน:</p>
-                        <a href={req.proof_url} target="_blank" rel="noopener noreferrer"
-                          className="block w-40 h-32 relative rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 hover:opacity-90 transition-opacity">
-                          <Image src={req.proof_url} alt="proof" fill className="object-cover" />
-                        </a>
+                        <PrivateDocLink path={req.proof_url} label="เปิดดูหลักฐาน" />
                       </div>
                     ) : (
                       <p className="text-sm text-gray-400">ไม่มีหลักฐานแนบมา</p>

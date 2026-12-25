@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import { uploadPrivateDoc } from '@/lib/homeVisit'
 import toast from 'react-hot-toast'
 import { getProvinces, getDistricts, getSubDistricts } from '@/lib/thaiAddress'
 import { ArrowLeft, Search, MapPin } from 'lucide-react'
@@ -115,12 +116,9 @@ export default function NewClinicPage() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
-    const compressed = await compressImage(licenseFile, { maxWidthPx: 1600, qualityJpeg: 0.8, maxSizeKB: 500 })
-    const isImg = compressed.type.startsWith('image/')
-    const path = `clinic-licenses/${user.id}-${Date.now()}.${isImg ? 'jpg' : licenseFile.name.split('.').pop()}`
-    const { error: uploadErr } = await supabase.storage.from('clinic-docs').upload(path, compressed)
-    if (uploadErr) { toast.error('อัปโหลดไฟล์ไม่สำเร็จ'); setSaving(false); return }
-    const { data: urlData } = supabase.storage.from('clinic-docs').getPublicUrl(path)
+    let licensePath: string
+    try { licensePath = await uploadPrivateDoc(supabase, user.id, 'clinic-license', licenseFile) }
+    catch (e: any) { toast.error(e?.message || 'อัปโหลดไฟล์ไม่สำเร็จ'); setSaving(false); return }
 
     let photoUrlValue: string | null = null
     if (photoFile) {
@@ -150,7 +148,7 @@ export default function NewClinicPage() {
       location_name: locationName.trim() || null,
       location_lat: locationLat,
       location_lng: locationLng,
-      license_doc_url: urlData.publicUrl,
+      license_doc_url: licensePath,
       photo_url: photoUrlValue,
       owner_vet_id: user.id,
     }).select().single()

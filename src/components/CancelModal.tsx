@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { X, AlertTriangle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase'
-import { notifyAdmin, notifyUser } from '@/lib/telegram'
+import { notifyAdmin, relayTelegram } from '@/lib/telegram'
 import { baht, escapeHtml } from '@/lib/homeVisit'
 import type { Booking } from '@/lib/types'
 
@@ -32,9 +32,9 @@ export default function CancelModal({ booking, cancelledBy, ownerUserId, petName
 
     const pet = escapeHtml(petName)
     if (byOwner) {
-      notifyUser(booking.vet_id, `❌ <b>FindTheVet — เจ้าของยกเลิกนัด</b>\n\nยกเลิกนัดของ <b>${pet}</b>`)
+      relayTelegram(booking.vet_id)
     } else {
-      notifyUser(ownerUserId, `❌ <b>FindTheVet — หมอยกเลิกนัด</b>\n\nยกเลิกนัดของ <b>${pet}</b>${depositSent ? `\nหมอต้องโอนมัดจำ ${deposit} คืนให้คุณเต็มจำนวน` : ''}`)
+      relayTelegram(ownerUserId)
       // เงินอยู่กับหมอ ไม่ได้ผ่านระบบ — ให้แอดมินรู้ไว้เผื่อต้องตามเรื่องคืนเงิน
       if (depositSent) notifyAdmin(`⚠️ <b>FindTheVet — หมอยกเลิกหลังเจ้าของโอนมัดจำ</b>\n\n<b>${pet}</b> มัดจำ ${deposit} ที่หมอต้องโอนคืนเจ้าของ`)
     }

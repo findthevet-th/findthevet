@@ -5,6 +5,7 @@ import LoadingScreen from '@/components/LoadingScreen'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import PrivateDocLink from '@/components/PrivateDocLink'
 import { ArrowLeft, CheckCircle, XCircle, ExternalLink, PlayCircle, ShieldCheck, ShieldX } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { AdminDetailSkeleton } from '@/components/AdminSkeleton'
@@ -172,10 +173,7 @@ export default function AdminVetDetailPage() {
       {vet.license_doc_url ? (
         <div className="card">
           <p className="text-sm font-semibold mb-2">เอกสารยืนยันตัวตน</p>
-          <a href={vet.license_doc_url} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm text-blue-500 hover:underline font-medium">
-            <ExternalLink className="w-4 h-4" /> เปิดดูเอกสาร
-          </a>
+          <PrivateDocLink path={vet.license_doc_url} label="เปิดดูเอกสาร" />
         </div>
       ) : (
         <div className="card bg-red-50 border border-red-100">

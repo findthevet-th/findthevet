@@ -8,8 +8,8 @@ import { ArrowLeft, Check, Loader2, PawPrint, Plus, Stethoscope } from 'lucide-r
 import LoadingScreen from '@/components/LoadingScreen'
 import LocationField from '@/components/LocationField'
 import { createClient } from '@/lib/supabase'
-import { notifyUser } from '@/lib/telegram'
-import { baht, escapeHtml, formatVisitDate, minVisitDatetime, type HomeVisitVet } from '@/lib/homeVisit'
+import { relayTelegram } from '@/lib/telegram'
+import { baht, formatVisitDate, minVisitDatetime, type HomeVisitVet } from '@/lib/homeVisit'
 
 const SPECIES = ['สุนัข', 'แมว', 'กระต่าย', 'นก', 'อื่นๆ']
 
@@ -114,7 +114,7 @@ function NewRequestForm() {
     })
     if (error) { toast.error(error.message); await quote(); setSaving(false); return }
 
-    notifyUser(selectedVet.vet_id, `🐾 <b>FindTheVet — คำขอนัดฝังเข็มใหม่</b>\n\n<b>${escapeHtml(pet.name)}</b> (${escapeHtml(pet.species)})\n${formatVisitDate(new Date(datetime).toISOString())}\n${escapeHtml(address)}\n\nเข้าเว็บเพื่อรับหรือไม่รับงาน`)
+    relayTelegram(selectedVet.vet_id)
     toast.success('ส่งคำขอแล้ว รอหมอตอบรับ')
     router.push('/owner/dashboard')
   }

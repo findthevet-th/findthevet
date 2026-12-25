@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { Copy, Loader2, Upload, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { createClient } from '@/lib/supabase'
-import { notifyUser } from '@/lib/telegram'
-import { baht, escapeHtml, uploadPrivateDoc } from '@/lib/homeVisit'
+import { relayTelegram } from '@/lib/telegram'
+import { baht, uploadPrivateDoc } from '@/lib/homeVisit'
 import type { Booking } from '@/lib/types'
 
 interface Bank { bank_name: string; bank_account_no: string; bank_account_name: string }
@@ -53,12 +53,12 @@ export default function DepositModal({ booking, petName, mode, onClose, onSucces
         const path = await uploadPrivateDoc(supabase, user.id, 'slip', file!)
         const { error } = await supabase.rpc('submit_home_visit_slip', { p_booking_id: booking.id, p_slip_path: path })
         if (error) throw new Error(error.message)
-        notifyUser(booking.vet_id, `💰 <b>FindTheVet — ได้รับสลิปมัดจำ</b>\n\nเจ้าของ <b>${escapeHtml(petName)}</b> แจ้งโอนมัดจำ ${baht(amount)}\nตรวจยอดเงินในบัญชี แล้วเข้าเว็บเพื่อยืนยันนัด`)
+        relayTelegram(booking.vet_id)
         toast.success('ส่งสลิปแล้ว รอหมอยืนยัน')
       } else {
         const { error } = await supabase.rpc('complete_home_visit', { p_booking_id: booking.id })
         if (error) throw new Error(error.message)
-        notifyUser(booking.vet_id, `🎉 <b>FindTheVet — ปิดงานเรียบร้อย</b>\n\nเจ้าของ <b>${escapeHtml(petName)}</b> ยืนยันว่ารักษาเสร็จและชำระครบแล้ว`)
+        relayTelegram(booking.vet_id)
         toast.success('ปิดงานแล้ว ขอบคุณครับ')
       }
       onSuccess()

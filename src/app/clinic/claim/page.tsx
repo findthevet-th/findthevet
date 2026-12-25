@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase'
+import { uploadPrivateDoc } from '@/lib/homeVisit'
 import { Search, Upload, X, ArrowLeft, Building2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import LoadingScreen from '@/components/LoadingScreen'
@@ -95,17 +96,10 @@ function ClaimClinicInner() {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { setSubmitting(false); return }
 
-    let proof_url = null
+    let proof_url: string | null = null
     if (proofFile) {
-      const { compressImage } = await import('@/lib/compressImage')
-      const compressed = await compressImage(proofFile.file, { maxWidthPx: 1600, qualityJpeg: 0.8, maxSizeKB: 500 })
-      const path = `clinic-claims/${user.id}-${selected.id}-${Date.now()}.jpg`
-      const { data: up, error: upErr } = await supabase.storage
-        .from('clinic-docs')
-        .upload(path, compressed)
-      if (!upErr && up) {
-        proof_url = supabase.storage.from('clinic-docs').getPublicUrl(up.path).data.publicUrl
-      }
+      try { proof_url = await uploadPrivateDoc(supabase, user.id, 'clinic-claim', proofFile.file) }
+      catch (e: any) { toast.error(e?.message || 'อัปโหลดไฟล์ไม่สำเร็จ'); setSubmitting(false); return }
     }
 
     const { error } = await supabase.from('clinic_ownership_requests').insert({

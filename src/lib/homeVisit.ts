@@ -60,7 +60,7 @@ export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
 /** อัปโหลดเอกสารส่วนตัว คืน path (ไม่ใช่ URL) — bucket นี้ไม่ public */
-export async function uploadPrivateDoc(supabase: any, userId: string, kind: 'bank' | 'cert' | 'slip', file: File): Promise<string> {
+export async function uploadPrivateDoc(supabase: any, userId: string, kind: 'bank' | 'cert' | 'slip' | 'license' | 'clinic-license' | 'clinic-claim', file: File): Promise<string> {
   const isPdf = file.type === 'application/pdf'
   if (!isPdf && !file.type.startsWith('image/')) throw new Error('แนบได้เฉพาะรูปภาพหรือ PDF')
   const out = isPdf ? file : await compressImage(file, { maxWidthPx: 1600, qualityJpeg: 0.8, maxSizeKB: 500 })

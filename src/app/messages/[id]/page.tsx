@@ -8,8 +8,7 @@ import { createClient } from '@/lib/supabase'
 import { ArrowLeft, Stethoscope } from 'lucide-react'
 import LoadingScreen from '@/components/LoadingScreen'
 import DirectChat from '@/components/DirectChat'
-import { createNotification } from '@/lib/notifications'
-import { notifyUser } from '@/lib/telegram'
+import { relayTelegram } from '@/lib/telegram'
 
 interface Other {
   id: string
@@ -22,7 +21,6 @@ export default function ConversationPage() {
   const { id } = useParams<{ id: string }>()
   const supabase = createClient()
   const [me, setMe] = useState('')
-  const [meName, setMeName] = useState('')
   const [other, setOther] = useState<Other | null>(null)
   const [loading, setLoading] = useState(true)
 
@@ -44,20 +42,16 @@ export default function ConversationPage() {
       const { data: people } = await supabase
         .from('profiles')
         .select('id, full_name, avatar_url, role')
-        .in('id', [otherId, user.id])
+        .in('id', [otherId])
 
       setOther(((people || []).find((p: any) => p.id === otherId) as Other) || null)
-      setMeName(((people || []).find((p: any) => p.id === user.id) as any)?.full_name || '')
       setLoading(false)
     }
     load()
   }, [id])
 
-  const handleSent = async (content: string) => {
-    if (!other) return
-    const preview = content.length > 60 ? `${content.slice(0, 60)}...` : content
-    createNotification(other.id, `ข้อความใหม่จาก ${meName}`, preview, `/messages/${id}`)
-    notifyUser(other.id, `💬 <b>ข้อความใหม่จาก ${meName}</b>\n\n${preview}`)
+  const handleSent = async () => {
+    if (other) relayTelegram(other.id)
   }
 
   if (loading) return <LoadingScreen />

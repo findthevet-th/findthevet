@@ -10,6 +10,7 @@ import Link from 'next/link'
 import toast from 'react-hot-toast'
 import { AdminDashboardSkeleton } from '@/components/AdminSkeleton'
 import { fetchEmails } from '@/lib/adminEmails'
+import MoveDocsCard from '@/components/admin/MoveDocsCard'
 
 interface Stats {
   totalOwners: number
@@ -506,6 +507,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold">Admin Dashboard</h1>
+      <MoveDocsCard />
 
       {/* Stats row 1 — สถานพยาบาล + เจ้าของ */}
       <div className="grid grid-cols-2 gap-3">

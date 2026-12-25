@@ -1,17 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { createServerSupabaseClient } from '@/lib/supabaseServer'
+import { escapeHtml } from '@/lib/homeVisit'
 
 // ส่ง Telegram ฝั่งเซิร์ฟเวอร์ — token และ chat id ของผู้รับไม่เคยถึง browser
 //
-// body รับได้ 3 แบบ:
-//   { user_id, message }  → ส่งหาผู้ใช้คนนั้น (หา telegram_chat_id ด้วย service role)
-//                           ผู้ส่งต้องเป็นแอดมิน หรือมีห้องแชท / การนัดหมายร่วมกับผู้รับ
-//   { to: 'admin', message } → ส่งเข้ากลุ่มแอดมิน
+// body รับได้ 4 แบบ:
+//   { user_id }           → ส่งต่อแจ้งเตือนที่ฐานข้อมูลเพิ่งสร้างให้ผู้ใช้คนนั้น (แต่ละอันส่งครั้งเดียว)
+//   { user_id, message }  → ข้อความอิสระ เฉพาะแอดมิน (คนอื่นส่งมา = ทำเหมือนแบบแรก ไม่ใช้ข้อความนั้น)
+//   { to: 'admin', message } → ส่งเข้ากลุ่มแอดมิน พร้อมระบุผู้ส่งจริง
 //   { test_chat_id }      → ปุ่ม "ทดสอบ" ในหน้าตั้งค่า ส่งข้อความทดสอบตายตัวเท่านั้น
-// ไม่รับ chat_id + ข้อความอิสระอีกแล้ว (เคยเป็นช่องให้ยิงสแปมผ่านบอทไปหาใครก็ได้)
 
 const TEST_MESSAGE = '✅ <b>FindTheVet</b>\nเชื่อมต่อ Telegram สำเร็จแล้ว! คุณจะได้รับการแจ้งเตือนที่นี่'
+const SITE = 'https://www.findthevet.com'
 
 async function send(chatId: string, text: string) {
   const token = process.env.TELEGRAM_BOT_TOKEN
@@ -46,55 +47,41 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: await send(String(body.test_chat_id).trim(), TEST_MESSAGE) })
   }
 
-  const message = body.message ? String(body.message) : ''
-  if (!message) return NextResponse.json({ ok: false, reason: 'missing params' })
-
-  if (body.to === 'admin') {
-    const adminChat = process.env.ADMIN_TELEGRAM_CHAT_ID || process.env.NEXT_PUBLIC_ADMIN_TELEGRAM_CHAT_ID
-    if (!adminChat) return NextResponse.json({ ok: false, reason: 'admin chat not configured' })
-    return NextResponse.json({ ok: await send(adminChat, message) })
-  }
-
-  const targetId = body.user_id ? String(body.user_id) : ''
-  if (!targetId || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return NextResponse.json({ ok: false, reason: 'missing params' })
-  }
-
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return NextResponse.json({ ok: false, reason: 'not configured' })
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
+  const { data: me } = await admin.from('profiles').select('role, full_name').eq('id', userId).single()
+  const isAdmin = ['admin', 'super_admin'].includes(me?.role ?? '')
+  const message = body.message ? String(body.message) : ''
 
-  // ผู้ส่งต้องเป็นแอดมิน หรือรู้จักผู้รับจริง (ห้องแชท หรือ การนัดหมายในระบบจองเดิม)
-  const [a, b] = userId < targetId ? [userId, targetId] : [targetId, userId]
-  const [{ data: me }, { data: convo }, { data: target }] = await Promise.all([
-    admin.from('profiles').select('role').eq('id', userId).single(),
-    admin.from('conversations').select('id').eq('user_a', a).eq('user_b', b).maybeSingle(),
-    admin.from('profiles').select('telegram_chat_id').eq('id', targetId).single(),
-  ])
-  let allowed = ['admin', 'super_admin'].includes(me?.role ?? '') || !!convo
-  if (!allowed) {
-    const shared = (vetId: string, ownerId: string) => admin
-      .from('bookings')
-      .select('id, appointments!inner(owner_id)')
-      .eq('vet_id', vetId)
-      .eq('appointments.owner_id', ownerId)
-      .limit(1)
-    // คำขอนัดตามบ้านที่ยังไม่มี booking (เพิ่งส่ง / หมอไม่รับ) ก็นับว่ารู้จักกัน
-    const requested = (vetId: string, ownerId: string) => admin
-      .from('appointments')
-      .select('id')
-      .eq('preferred_vet_id', vetId)
-      .eq('owner_id', ownerId)
-      .limit(1)
-    const found = await Promise.all([
-      shared(userId, targetId), shared(targetId, userId),
-      requested(userId, targetId), requested(targetId, userId),
-    ])
-    allowed = found.some(r => !!r.data?.length)
+  if (body.to === 'admin') {
+    const adminChat = process.env.ADMIN_TELEGRAM_CHAT_ID || process.env.NEXT_PUBLIC_ADMIN_TELEGRAM_CHAT_ID
+    if (!message || !adminChat) return NextResponse.json({ ok: false, reason: 'missing params' })
+    // เหลือแค่ <b> — กันแทรกลิงก์ปลอมในข้อความถึงแอดมิน
+    const safe = message.slice(0, 1800).replace(/<(?!\/?b>)/g, '&lt;')
+    return NextResponse.json({ ok: await send(adminChat, `${safe}\n\nส่งโดย: ${escapeHtml(me?.full_name || userId)}`) })
   }
-  if (!allowed) return NextResponse.json({ ok: false, reason: 'forbidden' }, { status: 403 })
 
+  const targetId = body.user_id ? String(body.user_id) : ''
+  if (!targetId) return NextResponse.json({ ok: false, reason: 'missing params' })
+  const { data: target } = await admin.from('profiles').select('telegram_chat_id').eq('id', targetId).single()
   const chatId = target?.telegram_chat_id
   if (!chatId) return NextResponse.json({ ok: false, reason: 'no telegram' })
-  return NextResponse.json({ ok: await send(String(chatId), message) })
+
+  if (isAdmin && message) return NextResponse.json({ ok: await send(String(chatId), message) })
+
+  // จองแถวก่อนส่ง (telegram_sent_at) — เรียกซ้ำกี่ครั้งก็ไม่ส่งซ้ำ
+  const { data: pending } = await admin.from('notifications')
+    .update({ telegram_sent_at: new Date().toISOString() })
+    .eq('user_id', targetId).is('telegram_sent_at', null)
+    .gte('created_at', new Date(Date.now() - 2 * 60 * 1000).toISOString())
+    .select('title, body, link, created_at')
+  if (!pending?.length) return NextResponse.json({ ok: false, reason: 'nothing to send' })
+
+  const text = pending
+    .sort((x, y) => x.created_at.localeCompare(y.created_at)).slice(-5)
+    .map(n => `<b>${escapeHtml(n.title)}</b>${n.body ? `\n${escapeHtml(n.body)}` : ''}${n.link?.startsWith('/') ? `\n${SITE}${n.link}` : ''}`)
+    .join('\n\n')
+  return NextResponse.json({ ok: await send(String(chatId), `FindTheVet\n\n${text}`) })
 }
